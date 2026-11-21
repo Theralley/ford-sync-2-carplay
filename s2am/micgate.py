@@ -49,3 +49,36 @@ def open_gate(module: bytes) -> bytes:
         return module
     offset = _find(module, SHAPE)[0] + 4 * ANSWER
     return module[:offset] + struct.pack("<I", YES) + module[offset + 4:]
+
+
+# Which microphone AutoKit asks the adapter for. AutoKit knows two answers and sends one of them
+# when the adapter connects: command 7 (the car's microphone) or, with its "useboxmic" file, 15
+# (the adapter's own). 21 is believed to ask for the phone's own microphone, but no protocol source
+# we could read lists it: they name only 7 and 15. Tried in a car on 2026-11-21 with a Carlinkit
+# adapter: no microphone worked at all, so the adapter does act on 21. ``ask_for_phone`` makes
+# AutoKit send 21 in both cases, so the answer does not depend on the "useboxmic" file. The place,
+# word by word:
+# cmp r0,#0 / mov r1,#7 / ldr r3,[r3] / movne r1,#15 / cmp r3,#0 / movne r0,r3 / blne send
+CHOICE = (0xE3500000, 0xE3A01007, 0xE5933000, 0x13A0100F, 0xE3530000, 0x11A00003, None)
+COMMAND, BOX_COMMAND = 1, 3   # the two words that name a command
+PHONE_MIC, PHONE_MIC_TOO = 0xE3A01015, 0x13A01015  # mov r1, #21 / movne r1, #21
+PHONE_CHOICE = (CHOICE[0], PHONE_MIC, CHOICE[2], PHONE_MIC_TOO) + CHOICE[4:]
+
+
+def asks_for_phone(module: bytes) -> bool:
+    """Does this AutoKit.exe ask for the phone's microphone? Raises if the place is not there once."""
+    car, phone = _find(module, CHOICE), _find(module, PHONE_CHOICE)
+    if len(car) + len(phone) != 1:
+        raise GateError(f"the microphone choice was found {len(car) + len(phone)} times, not once")
+    return bool(phone)
+
+
+def ask_for_phone(module: bytes) -> bytes:
+    """``module`` asking the adapter for the phone's microphone; the same bytes back if it does."""
+    if asks_for_phone(module):
+        return module
+    at = _find(module, CHOICE)[0]
+    for word, value in ((COMMAND, PHONE_MIC), (BOX_COMMAND, PHONE_MIC_TOO)):
+        offset = at + 4 * word
+        module = module[:offset] + struct.pack("<I", value) + module[offset + 4:]
+    return module

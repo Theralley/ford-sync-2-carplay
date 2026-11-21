@@ -452,15 +452,28 @@ def cmd_job(args) -> int:
         stock = (args.upstream / "FullPack/SyncExtendedPack/Apps/Media/AutoKit/AutoKit.exe").read_bytes()
         patched = patch_waveout.patch(stock, (args.upstream / autokit.HOOK_SOURCE).read_bytes())
         opened = micgate.open_gate(patched)
+        gate_sha256 = hashlib.sha256(opened).hexdigest()
+        if args.phone:
+            opened = micgate.ask_for_phone(opened)
         params = {"size": len(opened), "sha256": hashlib.sha256(opened).hexdigest(),
-                  "patched_sha256": hashlib.sha256(patched).hexdigest()}
+                  "patched_sha256": hashlib.sha256(patched).hexdigest(), "gate_sha256": gate_sha256,
+                  "phone": bool(args.phone)}
         extra = {MIC_GATE_FILE: opened}
-        print("autokit-mic-gate: AutoKit records from the car's microphone only on head units it knows, and "
-              "SYNC 2 is not one. This installs the app pack's sound-patched AutoKit.exe with that check "
-              "answering yes (one instruction changed); any other change made to the car's AutoKit.exe is "
-              "replaced. The car's AutoKit.exe.patched stays as it is, for the way back. AutoKit must not be "
-              "running: restart SYNC first. Undo: s2am job autokit-patched. AutoKit must be set to the car's microphone, which is its "
-              "default (autokit-config --mic car)")
+        if args.phone:
+            print("autokit-mic-gate --phone: AN EXPERIMENT. AutoKit tells the adapter which microphone to use: "
+                  "the car's (command 7) or the adapter's own (15). This AutoKit.exe sends command 21 in both "
+                  "cases, believed to be the phone's own microphone, so Siri and calls would hear you through the "
+                  "iPhone while the sound still comes from the car's speakers. No protocol source we could read "
+                  "lists 21. Tried once in a car (2026-11-21): no microphone worked at all. Keep the phone where "
+                  "it can hear you. AutoKit must not be running: restart SYNC first. Back to the car's "
+                  "microphone: s2am job autokit-mic-gate")
+        else:
+            print("autokit-mic-gate: AutoKit records from the car's microphone only on head units it knows, and "
+                  "SYNC 2 is not one. This installs the app pack's sound-patched AutoKit.exe with that check "
+                  "answering yes (one instruction changed); any other change made to the car's AutoKit.exe is "
+                  "replaced. The car's AutoKit.exe.patched stays as it is, for the way back. AutoKit must not be "
+                  "running: restart SYNC first. Undo: s2am job autokit-patched. AutoKit must be set to the car's microphone, which is its "
+                  "default (autokit-config --mic car)")
     elif args.kind == "flash-tune":
         from . import flashtune
         values = {name: getattr(args, option) for name, (_, _, _, option) in flashtune.LIMITS.items()
@@ -871,7 +884,10 @@ def _verify_mic_gate(report: Path, params: dict) -> str:
                 "known; run the job again or the autokit-patched stick")
     seen = hashlib.sha256(applied.read_bytes()).hexdigest()
     if seen == params.get("sha256"):
-        return "verified: the car's AutoKit.exe is the one with the microphone gate open, byte for byte"
+        return "verified: the car's AutoKit.exe is the one with the microphone gate open, byte for byte" \
+            + (", and it asks the adapter for the phone's microphone" if params.get("phone") else "")
+    if params.get("phone") and seen == params.get("gate_sha256"):
+        return "NOT applied: the car's AutoKit.exe still asks for the car's microphone (gate open)"
     if seen == params.get("patched_sha256"):
         return "NOT applied: the car's AutoKit.exe is the patched one, with the gate closed"
     return "NOT verified: the car's AutoKit.exe is neither the planned one nor the patched one; run autokit-patched"
@@ -1245,9 +1261,15 @@ def parser() -> argparse.ArgumentParser:
     for name, help_text in (("inventory", "list installed apps and the menu"),
                             ("autokit-stock", "swap AutoKit to its stock audio modules"),
                             ("autokit-patched", "swap AutoKit to the patched audio modules"),
-                            ("autokit-mic-gate", "let AutoKit record from the car's microphone on SYNC 2 (one "
-                             "instruction in AutoKit.exe; undo with autokit-patched)")):
+                            ):
         job_sub.add_parser(name, parents=[common], help=help_text).set_defaults(func=cmd_job)
+    mic_gate = job_sub.add_parser("autokit-mic-gate", parents=[common],
+                                  help="let AutoKit record from the car's microphone on SYNC 2 (one "
+                                       "instruction in AutoKit.exe; undo with autokit-patched)")
+    mic_gate.add_argument("--phone", action="store_true",
+                          help="experiment: ask the adapter for the phone's own microphone instead of the "
+                               "car's (the sound stays on the car's speakers); plain autokit-mic-gate goes back")
+    mic_gate.set_defaults(func=cmd_job)
     remove = job_sub.add_parser("remove", parents=[common],
                                 help="take an app out of the Apps menu (--purge deletes its files)")
     remove.add_argument("app", nargs="+",
