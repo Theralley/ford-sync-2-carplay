@@ -34,12 +34,12 @@ Bild 9 är en rörelseoskärpt översikt av höljet. Bild 27 visar arbetsbänken
 
 ## Vad Windows CE själv rapporterar
 
-Tre skärmbilder av Kontrollpanelen → System i bilen, tagna den 30 november 2026. Vilka program som var igång när bilderna togs är inte antecknat.
+Tre foton av skärmen i Kontrollpanelen → System i bilen, tagna den 30 november 2026. Vilka program som var igång när bilderna togs är inte antecknat.
 
 | Flik | Avläst | Kommentar |
 |---|---|---|
-| General | Microsoft Windows CE, version 6.00. Processortyp `Freescale, ArmCortexA…` (fältet är avkortat på skärmen). Minne **495084 KB RAM**. | Stämmer med U1 ovan och med körloggens 483 MB. Monterat RAM är 512 MiB = 524288 KB, så omkring 29 MB syns inte för Windows CE. Troligen reserveras det före systemstarten, till exempel för bildminne, men det är inte kontrollerat. |
-| Memory | Programminne: allokerat **494956 KB**, använt **323744 KB** (cirka 65 %, alltså cirka 167 MiB ledigt). Lagringsminne: allokerat **128 KB**, använt visas som **−321616 KB**. | Nästan allt RAM är programminne och RAM-lagringen är i praktiken avstängd. Det negativa talet är ett visningsfel i kontrollpanelen och säger inget om minnet. |
+| General | Microsoft Windows CE, version 6.00. Processortyp `Freescale, ArmCortexA…` (fältet är avkortat på skärmen). Minne **495084 KB RAM**. | Stämmer med U1 ovan och med körloggens 483 MB. Monterat RAM är 512 MiB = 524288 KB, så 29204 KB (cirka 28,5 MiB) syns inte för Windows CE. Troligen reserveras det före systemstarten, till exempel för bildminne, men det är inte kontrollerat. |
+| Memory | Programminne: allokerat **494956 KB**, använt **323744 KB** (cirka 65 %, alltså cirka 167 MiB ledigt). Lagringsminne: allokerat **128 KB**, använt visas som **−321616 KB**. | Nästan allt RAM är programminne. Lagringsminnet har bara 128 KB allokerat. Det negativa talet är en orimlig avläsning, troligen ett visningsfel i kontrollpanelen. Orsaken är inte utredd. |
 | Device Name | Enhetsnamnet är `SYNC_` följt av enhetens serienummer. Beskrivningsfältet är tomt. | Samma serienummer som `s2am`-jobben tar med `--serial`. |
 
 ## Kristaller och strömdelar
