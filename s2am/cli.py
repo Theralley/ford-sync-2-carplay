@@ -31,13 +31,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import apps, autokit, bootstrap, decoder, diskcheck, hostos, native, pack, stick, theme, window
+from . import apps, autokit, bootstrap, decoder, diskcheck, health, hostos, native, pack, stick, theme, window
 from .container import REPO, ContainerError
 from .job import (AUTOKIT_CE, AUTOKIT_LANGS, AUTOKIT_MODULES, BOOST_LEVELS, CALM_LEVEL, DRIVE_SECONDS, LOAD_SECONDS,
                   MIC_GATE_APPLIED, MIC_GATE_FILE,
@@ -407,6 +408,16 @@ def cmd_job(args) -> int:
                            "whoever runs it. For finding out, not for keeping: go back with --mic on or "
                            "--mic off",
                    "off": "mic off: the guard stays on; the microphone is no longer connected for the app"}[args.mic])
+        if args.health is not None:
+            if args.off:
+                raise ValueError("--health goes with a job that turns the guard on; --off takes it away too")
+            params["health"] = args.health == "on"
+            print("health on: while the app runs, the guard writes a line every 30 s to health.log on the car: "
+                  "the car's time, the seconds since SYNC started, the processor's load, free memory, and the "
+                  "memory and threads of the app, Desktop.exe, the kernel and the largest other program. It "
+                  "changes nothing. After SYNC restarts by itself, let it start up, then insert the same stick "
+                  "again: it fetches the logs and changes nothing. Undo: --health off (or --off)"
+                  if params["health"] else "health off: the guard stays on and writes no more health lines")
         if args.measure is not None:
             if args.off:
                 raise ValueError("--measure goes with a job that turns the guard on, not with --off")
@@ -683,6 +694,9 @@ def cmd_stick_import(args) -> int:
                   "  NOT verified: hello.exe wrote nothing; native code may not run here")
         if record.get("kind") == "guard" and record["status"] == "applied":
             print(f"  {_keep_check(store, record, _verify_guard(store, record))}")
+        if report and record["status"] in ("applied", "already-applied"):  # every report copies the logs
+            for line in health.summary(report):
+                print(f"  {line}")
         if record.get("kind") == "dec" and (record.get("params") or {}).get("neon_check") and report \
                 and not record.get("replayed"):
             print(f"  {_neon_summary(report / NEON_REPORT)}")
@@ -906,6 +920,32 @@ def _mic_acts(report: Path | None) -> bool:
     return len(data) < 8 and data.rstrip(_BLANK) in (b"on", b"find")
 
 
+def _guard_health(report: Path | None) -> bytes | None:
+    """What the car's health file held when the report was written (every inventory copies it)."""
+    path = report / "guard-health.txt" if report else None
+    return path.read_bytes() if path and path.is_file() else None
+
+
+def _health_acts(report: Path | None) -> bool:
+    """Would the guard take the health file as it is? As start_health reads it: under 8 bytes,
+    "on" with only blanks after it."""
+    data = _guard_health(report) or b""
+    return len(data) < 8 and data.rstrip(_BLANK) == b"on"
+
+
+def _health_counts(selftest: str) -> str:
+    """What the self-test says the health log can count on this SYNC."""
+    idle = re.search(r"\|idle (\d)", selftest)
+    vm = re.search(r"\|memory per program (\d+) of (\d+)", selftest)
+    if not idle or not vm:
+        return "the self-test does not say what it can count"
+    load = "the load" if idle.group(1) == "1" else "no load (GetIdleTime missing)"
+    matched, listed = int(vm.group(1)), int(vm.group(2))
+    memory = f"memory per program ({matched} of {listed} programs)" if matched else \
+        "no memory per program (CeGetProcVMInfo missing or not matched), only free memory"
+    return f"it counts {load} and {memory}"
+
+
 def _boost_acts(report: Path | None) -> bool:
     """Would the guard take the boost file as it is? As start_boost reads it: under 16 bytes,
     one of BOOST_LEVELS with only blanks around it."""
@@ -960,6 +1000,15 @@ def _verify_guard(store: Store, record: dict) -> str:
             verdict += ", microphone enabled"
         elif mic_now is not None:
             verdict += f", microphone file holds {mic_now!r}: it will not act"
+        wanted_health, health_now = record["params"].get("health"), _guard_health(report)
+        if wanted_health and health_now != b"on":
+            return f"NOT verified: the guard is on, but its health file holds {health_now!r}, not b'on'"
+        if wanted_health is False and health_now is not None:
+            return f"NOT verified: the guard is on, but its health file is still there ({health_now!r})"
+        if _health_acts(report):
+            verdict += f", health log on ({_health_counts(seen)})"
+        elif health_now is not None:
+            verdict += f", health file holds {health_now!r}: it will not act"
         return verdict
     if on:
         return "NOT verified: the guard is still on"
@@ -967,6 +1016,8 @@ def _verify_guard(store: Store, record: dict) -> str:
         return "NOT verified: the guard is off, but its calm file is still there"
     if _guard_mic(report) is not None:
         return "NOT verified: the guard is off, but its microphone file is still there"
+    if _guard_health(report) is not None:
+        return "NOT verified: the guard is off, but its health file is still there"
     return "verified: runner guard is off" if now is None else \
         "NOT verified: the guard is off, but its boost file is still there"
 
@@ -1043,7 +1094,7 @@ def cmd_status(args) -> int:
     boost = _guard_boost(store.report(args.serial, job_id))
     calm = _calm_acts(store.report(args.serial, job_id)) and not _boost_acts(store.report(args.serial, job_id))
     print(f"  runner guard (fixes the freeze when leaving an app): "
-          f"{('on' + (f', boost {boost}' if boost else '') + (', calm on' if calm else '') + (', microphone enabled' if _mic_acts(store.report(args.serial, job_id)) else '')) if _guard_on(entries) else 'off'}")
+          f"{('on' + (f', boost {boost}' if boost else '') + (', calm on' if calm else '') + (', microphone enabled' if _mic_acts(store.report(args.serial, job_id)) else '') + (', health log on' if _health_acts(store.report(args.serial, job_id)) else '')) if _guard_on(entries) else 'off'}")
     guard_log = store.report(args.serial, job_id) / "guard.log"
     if guard_log.is_file():
         lines = guard_log.read_text(errors="replace").strip().splitlines()
@@ -1341,6 +1392,11 @@ def parser() -> argparse.ArgumentParser:
     guard.add_argument("--mic", choices=["on", "off", "find"],
                        help="on: while the app runs, ask SYNC's audio router to connect the microphone to "
                             "the recording device the app opens. Without it the setting stays as it is")
+    guard.add_argument("--health", choices=["on", "off"],
+                       help="on: while the app runs, write a line every 30 s to health.log on the car (the "
+                            "car's time, the seconds since SYNC started, load, memory), so a restart of SYNC "
+                            "leaves its last minutes behind; the same stick fetches the logs when it is "
+                            "inserted again. Without it the setting stays as it is")
     guard.add_argument("--measure", metavar="SECONDS", type=int, nargs="?", const=LOAD_SECONDS,
                        help="also record the processor's load per program and thread afterwards (default "
                             "30 minutes), on the car; the same stick fetches the logs when it is inserted again")

@@ -78,10 +78,25 @@
  * nothing is stored. With "find" in the file instead, the request goes to every recording
  * device in turn, to learn which one the app records on. Without the file none of this runs.
  *
- * Every state change is appended to \SyncExtendedPack\_s2am\guard.log.
+ * Optional, off unless \SyncExtendedPack\_s2am\guard-health.txt holds "on"
+ * (`s2am job runner-guard --health`): while the guard watches an app it writes a line to
+ * \SyncExtendedPack\_s2am\health.log at once and then every 30 s: the car's date and time,
+ * the seconds since SYNC started, the processor's load, free memory, and the threads and
+ * memory of the app, of Desktop.exe, of the kernel and of the largest other program. Each
+ * line is written and the file closed again, so a restart of SYNC loses at most the last
+ * 30 s. The next start shows the restart: fewer seconds since SYNC started than the last
+ * line, and the car's time says whether SYNC came back within a minute or the car was off
+ * for hours. Issue 7: SYNC restarted after about an hour of CarPlay. It reads and logs;
+ * it changes nothing.
+ * Without the file none of this runs.
+ *
+ * Every state change is appended to \SyncExtendedPack\_s2am\guard.log. A log over its
+ * limit becomes guard-old.log (health-old.log) when the guard starts, so the last one
+ * before a restart is still there to fetch.
  * Usage: SyncAppsRunner.exe <app path>       (as the app plugins call it; they use
  *                                             forward slashes: /SyncExtendedPack/...)
  *        s2amrun.exe --s2am-selftest <file>  (writes what it can see, changes nothing)
+ *        s2amrun.exe --s2am-now <file>       (writes the car's time and SYNC's seconds)
  * Only COREDLL is imported; toolhelp.dll (which the stock runner also uses) and the
  * thread functions are looked up at run time.
  */
@@ -95,6 +110,14 @@
 #define LOG_PATH L"\\SyncExtendedPack\\_s2am\\guard.log"
 #define BOOST_PATH L"\\SyncExtendedPack\\_s2am\\guard-boost.txt"
 #define LOG_LIMIT (64 * 1024)
+#define LOG_OLD L"\\SyncExtendedPack\\_s2am\\guard-old.log"
+#define HEALTH_PATH L"\\SyncExtendedPack\\_s2am\\guard-health.txt"
+#define HEALTH_LOG L"\\SyncExtendedPack\\_s2am\\health.log"
+#define HEALTH_OLD L"\\SyncExtendedPack\\_s2am\\health-old.log"
+#define HEALTH_LIMIT (256 * 1024)  /* about 200 bytes a line, 120 lines an hour: 10 hours */
+#define HEALTH_MS 30000
+#define HEALTH_PROCESSES 96        /* processes one look names; more are counted, not named */
+#define NO_IDLE_TIME 0xFFFFFFFF    /* GetIdleTime's answer on a system that does not count it */
 #define ORIGINAL_NAME L"SyncAppsRunner.orig.exe"
 #define BACKGROUND_CLASS L"DesktopExplorerWindow"  /* mishell.exe, always visible */
 #define BOOST_FROM 252     /* the lowest priority; AutoKit's video thread (load log, 2026-11-15) */
@@ -149,6 +172,13 @@ typedef BOOL (WINAPI *CloseSnapshotFn)(HANDLE);
 typedef HANDLE (WINAPI *OpenThreadFn)(DWORD, BOOL, DWORD);
 typedef BOOL (WINAPI *SetPriorityFn)(HANDLE, int);
 typedef DWORD (WINAPI *SetPropertyFn)(UINT, const GUID *, ULONG, void *, ULONG, void *, ULONG);
+typedef DWORD (WINAPI *IdleTimeFn)(void);
+/* CeGetProcVMInfo's answer (pkfuncs.h): a process's id and the read/write memory it uses. */
+typedef struct {
+    HANDLE hProc;
+    DWORD cbRwMemUsed;
+} ProcVmInfo;
+typedef BOOL (WINAPI *ProcVmFn)(int, DWORD, ProcVmInfo *);
 
 /* via void (*)(void): GCC's sanctioned way to cast between function types */
 #define LOOKUP(module, type, name) ((type)(void (*)(void))GetProcAddressW(module, name))
@@ -232,6 +262,26 @@ static void note(const char *event, const char *detail, unsigned long value)
     at = put_text(at, "\r\n");
     *at = '\0';
     append(LOG_PATH, line, FALSE);
+}
+
+/* A log over ``limit`` becomes ``old`` (the older one goes), so the guard starts a new one and
+ * the last one is still there to fetch: after a restart of SYNC, that is the one that matters.
+ * One that cannot be moved (the old one is open, say, while a stick copies it) stays as it is,
+ * last lines and all, and is tried again at the next start. Only one far over its limit starts
+ * again, so it never grows without end. */
+static void keep_small(const WCHAR *path, const WCHAR *old, DWORD limit)
+{
+    DWORD size;
+    HANDLE log = CreateFileW(path, 0, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (log == INVALID_HANDLE_VALUE)
+        return;
+    size = GetFileSize(log, NULL);
+    CloseHandle(log);
+    if (size == 0xFFFFFFFF || size <= limit)
+        return;  /* small, or no size to go by: left as it is */
+    DeleteFileW(old);
+    if (!MoveFileW(path, old) && size > limit * 4)
+        append(path, "log restarted\r\n", TRUE);
 }
 
 /* ---- what is on the screen ----------------------------------------------------------- */
@@ -1124,6 +1174,256 @@ static void start_mic(void)
     /* With the boost on, the app's video may run above this thread and keep it waiting. */
 }
 
+/* ---- health: a line every 30 s, so a restart of SYNC leaves its last minutes behind ---- */
+
+/* One process as a health look sees it. */
+typedef struct {
+    DWORD pid, threads, bytes;
+    BOOL sized;      /* bytes is the kernel's count for it */
+    WCHAR exe[32];
+} Health;
+
+static BOOL health_on;
+static IdleTimeFn idle_time;
+static ProcVmFn proc_vm;
+static DWORD health_tick, health_idle;  /* the last look's tick count and idle time */
+static BOOL health_known;               /* both are there to measure the load from */
+static Health health_list[HEALTH_PROCESSES];
+
+/* Both looked up at run time: a system without one loses only its numbers ("?"). */
+static void load_health(void)
+{
+    HMODULE core = LoadLibraryW(L"coredll.dll");
+    idle_time = core ? LOOKUP(core, IdleTimeFn, L"GetIdleTime") : NULL;
+    proc_vm = core ? LOOKUP(core, ProcVmFn, L"CeGetProcVMInfo") : NULL;
+}
+
+/* The processes from a fresh list, as many as fit, with every one counted in ``count``.
+ * -1 when there is no list. */
+static int health_processes(Health *list, int size, int *count)
+{
+    ProcessEntry entry;
+    HANDLE all = snapshot(TH32CS_SNAPPROCESS | TH32CS_SNAPNOHEAPS, 0);
+    int kept = 0, i;
+    *count = 0;
+    if (all == INVALID_HANDLE_VALUE)
+        return -1;
+    entry.dwSize = sizeof(entry);
+    if (!first_process(all, &entry)) {
+        close_snapshot(all);
+        return -1;
+    }
+    do {
+        (*count)++;
+        if (kept < size) {
+            list[kept].pid = entry.th32ProcessID;
+            list[kept].threads = entry.cntThreads;
+            list[kept].bytes = 0;
+            list[kept].sized = FALSE;
+            for (i = 0; i < 31 && entry.szExeFile[i]; i++)
+                list[kept].exe[i] = entry.szExeFile[i];
+            list[kept].exe[i] = L'\0';
+            kept++;
+        }
+        entry.dwSize = sizeof(entry);
+    } while (next_process(all, &entry));
+    close_snapshot(all);
+    return kept;
+}
+
+/* Each listed process's read/write memory, as the kernel counts it (CeGetProcVMInfo): index 0
+ * is the kernel, then each process in turn, until it says no. It stops where it began too, in
+ * case the list runs in a circle. Returns how many it matched to the list by id. */
+static int health_memory(Health *list, int kept)
+{
+    ProcVmInfo info;
+    DWORD first = 0, id;
+    int i, j, matched = 0;
+    if (!proc_vm)
+        return 0;
+    for (i = 0; i < HEALTH_PROCESSES * 2; i++) {
+        info.hProc = NULL;
+        info.cbRwMemUsed = 0;
+        if (!proc_vm(i, sizeof(info), &info))
+            break;
+        id = (DWORD)(UINT_PTR)info.hProc;
+        if (i == 0)
+            first = id;
+        else if (id == first)
+            break;
+        for (j = 0; j < kept; j++)
+            if (list[j].pid == id && !list[j].sized) {
+                list[j].bytes = info.cbRwMemUsed;
+                list[j].sized = TRUE;
+                matched++;
+                break;
+            }
+    }
+    return matched;
+}
+
+static char *put_two(char *at, unsigned value)
+{
+    *at++ = (char)('0' + value / 10 % 10);
+    *at++ = (char)('0' + value % 10);
+    return at;
+}
+
+/* "<car's date and time>|<s since SYNC started>|": both, since SYNC also starts again after the
+ * car was switched off. A start a minute after the last line is a restart; hours, a new drive. */
+static char *put_when(char *at)
+{
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    at = put_uint(at, now.wYear);
+    *at++ = '-';
+    at = put_two(at, now.wMonth);
+    *at++ = '-';
+    at = put_two(at, now.wDay);
+    *at++ = ' ';
+    at = put_two(at, now.wHour);
+    *at++ = ':';
+    at = put_two(at, now.wMinute);
+    *at++ = ':';
+    at = put_two(at, now.wSecond);
+    *at++ = '|';
+    at = put_uint(at, GetTickCount() / 1000);
+    return put_text(at, "|");
+}
+
+/* "|<label> <name> <KB> KB <threads> threads", "? KB" without the kernel's count. */
+static char *health_put(char *at, const char *label, const Health *one)
+{
+    at = put_text(at, "|");
+    at = put_text(at, label);
+    if (!one)
+        return put_text(at, " none");
+    at = put_text(at, " ");
+    at = put_wide(at, one->exe, 31);
+    at = put_text(at, " ");
+    if (one->sized)
+        at = put_uint(at, one->bytes / 1024);
+    else
+        at = put_text(at, "?");
+    at = put_text(at, " KB ");
+    at = put_uint(at, one->threads);
+    return put_text(at, " threads");
+}
+
+/* One health line: "<when>|sample|cpu <%>|memory <%> <KB> KB free|processes <n>|app ...
+ * |desktop ...|kernel ...|largest ...". The load is over the time since the last line. */
+static void health_sample(DWORD app_pid)
+{
+    char line[512], *at = line;
+    MEMORYSTATUS memory;
+    DWORD now = GetTickCount(), idle = idle_time ? idle_time() : NO_IDLE_TIME, spent, rest;
+    int count = 0, kept = snapshot ? health_processes(health_list, HEALTH_PROCESSES, &count) : -1;
+    int i, app = -1, desktop = -1, kernel = -1, largest = -1;
+    if (kept > 0)
+        health_memory(health_list, kept);
+    at = put_when(at);
+    at = put_text(at, "sample|cpu ");
+    spent = now - health_tick;
+    if (health_known && idle != NO_IDLE_TIME && spent) {
+        rest = idle - health_idle;
+        if (rest > spent)
+            rest = spent;
+        at = put_uint(at, 100 - rest * 100 / spent);
+        at = put_text(at, "%");
+    } else {
+        at = put_text(at, "?");
+    }
+    health_known = idle != NO_IDLE_TIME;
+    health_tick = now;
+    health_idle = idle;
+    memory.dwLength = sizeof(memory);  /* GlobalMemoryStatus fills in the rest */
+    GlobalMemoryStatus(&memory);
+    at = put_text(at, "|memory ");
+    at = put_uint(at, memory.dwMemoryLoad);
+    at = put_text(at, "% ");
+    at = put_uint(at, memory.dwAvailPhys / 1024);
+    at = put_text(at, " KB free");
+    if (kept < 0) {
+        at = put_text(at, "|no process list");
+    } else {
+        at = put_text(at, "|processes ");
+        at = put_uint(at, (unsigned long)count);
+        for (i = 0; i < kept; i++) {
+            if (app_pid && health_list[i].pid == app_pid)
+                app = i;
+            else if (desktop < 0 && _wcsicmp(health_list[i].exe, L"Desktop.exe") == 0)
+                desktop = i;
+            else if (kernel < 0 && _wcsicmp(health_list[i].exe, L"nk.exe") == 0)
+                kernel = i;
+            else if (health_list[i].sized && (largest < 0 || health_list[i].bytes > health_list[largest].bytes))
+                largest = i;
+        }
+        at = health_put(at, "app", app >= 0 ? &health_list[app] : NULL);
+        at = health_put(at, "desktop", desktop >= 0 ? &health_list[desktop] : NULL);
+        at = health_put(at, "kernel", kernel >= 0 ? &health_list[kernel] : NULL);
+        at = health_put(at, "largest", largest >= 0 ? &health_list[largest] : NULL);
+    }
+    at = put_text(at, "\r\n");
+    *at = '\0';
+    append(HEALTH_LOG, line, FALSE);
+}
+
+/* "<when>|start|<app>" or "<when>|end": the guard began or stopped watching. A start that does
+ * not follow an end means the last watch was cut short. */
+static void health_mark(const char *what, const WCHAR *name)
+{
+    char line[200], *at = line;
+    at = put_when(at);
+    at = put_text(at, what);
+    if (name) {
+        at = put_text(at, "|");
+        at = put_wide(at, name, 60);
+    }
+    at = put_text(at, "\r\n");
+    *at = '\0';
+    append(HEALTH_LOG, line, FALSE);
+}
+
+/* Reads the health file once per start. Without it nothing of this runs. */
+static void start_health(const WCHAR *name)
+{
+    char text[8];
+    DWORD got = 0;
+    HANDLE file = CreateFileW(HEALTH_PATH, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                              FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    if (!ReadFile(file, text, sizeof(text), &got, NULL))
+        got = sizeof(text);
+    CloseHandle(file);
+    if (got >= sizeof(text))
+        got = 0;  /* unreadable, or longer than any valid file */
+    while (got && is_blank(text[got - 1]))
+        got--;
+    if (got != 2 || text[0] != 'o' || text[1] != 'n') {
+        note("health|off: the health file does not hold on", NULL, 0);
+        return;
+    }
+    load_health();
+    keep_small(HEALTH_LOG, HEALTH_OLD, HEALTH_LIMIT);
+    health_on = TRUE;
+    health_mark("start", name);
+    note("health|on: a line every 30 s in health.log", NULL, 0);
+}
+
+/* A look of the main loop: a line once 30 s have passed since the last (the first at once). */
+static void health(DWORD app_pid)
+{
+    if (health_on && (!health_tick || GetTickCount() - health_tick >= HEALTH_MS))
+        health_sample(app_pid);
+}
+
+static void health_end(void)
+{
+    if (health_on)
+        health_mark("end", NULL);
+}
+
 /* ---- the app's process ---------------------------------------------------------------- */
 
 /* One look at the app's process. While the guard holds a handle for it, only that handle says
@@ -1279,16 +1579,35 @@ static void app_name(const WCHAR *command, WCHAR *name, int size)
     name[length] = L'\0';
 }
 
-static int selftest(WCHAR *path)
+/* The file a mode writes to, from the rest of its command line: blanks and quotes around it go. */
+static WCHAR *argument(WCHAR *path)
 {
-    char line[200], *at = line;
-    int count = 0;
-    DWORD found;
-    HWND desktop;
     while (*path == L' ' || *path == L'"')
         path++;
     if (wcslen(path) && path[wcslen(path) - 1] == L'"')
         path[wcslen(path) - 1] = L'\0';
+    return path;
+}
+
+/* "<when>|now": the car's time and SYNC's seconds when a stick fetched the logs, so that a watch
+ * the log leaves without an end can be told apart: SYNC still running, or started again since. */
+static int now_line(WCHAR *path)
+{
+    char line[100], *at = line;
+    at = put_when(at);
+    at = put_text(at, "now\r\n");
+    *at = '\0';
+    append(argument(path), line, TRUE);
+    return 0;
+}
+
+static int selftest(WCHAR *path)
+{
+    char line[300], *at = line;
+    int count = 0, listed = 0, kept = -1;
+    DWORD found;
+    HWND desktop;
+    path = argument(path);
     desktop = FindWindowW(L"DESKTOP", NULL);
     at = put_text(at, "s2amrun ok|");
     at = put_text(at, s2am_guard_id);
@@ -1306,6 +1625,15 @@ static int selftest(WCHAR *path)
     at = put_uint(at, FindWindowW(BACKGROUND_CLASS, NULL) != NULL);
     at = put_text(at, "|priority ");  /* the boost's thread functions are all there */
     at = put_uint(at, load_priority());
+    load_health();  /* what the health log can count here: the load, and memory per program */
+    at = put_text(at, "|idle ");
+    at = put_uint(at, idle_time && idle_time() != NO_IDLE_TIME);
+    if (snapshot)
+        kept = health_processes(health_list, HEALTH_PROCESSES, &listed);
+    at = put_text(at, "|memory per program ");
+    at = put_uint(at, kept > 0 ? (unsigned long)health_memory(health_list, kept) : 0);
+    at = put_text(at, " of ");
+    at = put_uint(at, (unsigned long)listed);
     at = put_text(at, "\r\n");
     *at = '\0';
     append(path, line, TRUE);
@@ -1325,7 +1653,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command, int s
     Rules rules;
     Restore restore = {FALSE, FALSE, FALSE, 0};
     int outcome, act;
-    HANDLE log;
     (void)instance;
     (void)previous;
     (void)show;
@@ -1335,18 +1662,15 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command, int s
     judge_again(&rules);
     if (wcsncmp(command, L"--s2am-selftest", 15) == 0)
         return selftest(command + 15);
+    if (wcsncmp(command, L"--s2am-now", 10) == 0)
+        return now_line(command + 10);
 
-    log = CreateFileW(LOG_PATH, 0, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
-    if (log != INVALID_HANDLE_VALUE) {  /* keep the log small */
-        BOOL large = GetFileSize(log, NULL) > LOG_LIMIT;
-        CloseHandle(log);
-        if (large)
-            append(LOG_PATH, "log restarted\r\n", TRUE);
-    }
 
     /* The first instance watches; a second one (the icon tapped again) only passes on. */
     guard = CreateMutexW(NULL, FALSE, L"s2amRunnerGuard");
     watching = guard && GetLastError() != ERROR_ALREADY_EXISTS && load_toolhelp();
+    if (watching)  /* only the one that watches moves its log aside: a second one only passes on */
+        keep_small(LOG_PATH, LOG_OLD, LOG_LIMIT);
 
     GetModuleFileNameW(NULL, original, MAX_PATH);
     slash = wcsrchr(original, L'\\');
@@ -1367,6 +1691,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command, int s
         start_calm();
     if (watching)
         start_mic();
+    if (watching)
+        start_health(name);
     if (!CreateProcessW(original, command, NULL, NULL, FALSE, 0, NULL, NULL, NULL, &runner)) {
         note("error", "original runner did not start, error ", GetLastError());
         return 1;
@@ -1426,6 +1752,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command, int s
             last_empty = empty;
             last_others = scan.others;
         }
+        health(watched.pid);
         /* before either rule closes the app: its threads are back at 252 by then */
         boost(&watched, vis && scan.others == 0);
         calm(vis && scan.others == 0);
@@ -1456,6 +1783,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command, int s
     InterlockedExchange(&mic_wanted, 0);
     mic_end();
     calm_end();  /* whatever ended the watch: Ford's screens are back at 250 */
+    health_end();
     if (watched.process)
         CloseHandle(watched.process);
     CloseHandle(runner.hProcess);

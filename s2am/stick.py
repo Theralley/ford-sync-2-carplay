@@ -124,8 +124,10 @@ def prepare(stick: Path, install_bin: Path, job: Job, require_volume: bool = Tru
 
 
 def runs_again(job: Job) -> bool:
-    """A job that measures: its second run on the car fetches what the first one started."""
-    return job.kind in ("akcfg", "guard") and job.params.get("measure") is not None
+    """A job that measures, or turns the guard's health log on: its second run on the car
+    fetches what the first one started."""
+    return (job.kind in ("akcfg", "guard") and job.params.get("measure") is not None) \
+        or (job.kind == "guard" and job.params.get("health") is True)
 
 
 def _used(updater: Path) -> bool:

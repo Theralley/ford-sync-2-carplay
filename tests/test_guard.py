@@ -18,9 +18,10 @@ sys.path.insert(0, str(ROOT))
 from s2am import apps, cli, mortscript, native, stick  # noqa: E402
 from s2am.fakecar import FakeCar  # noqa: E402
 from s2am.state import Store  # noqa: E402
+from s2am import health  # noqa: E402
 from s2am.job import (BOOST_LEVELS, BOOST_STUCK_OFF, BOOST_STUCK_ON, BOOST_STUCK_WRITE, CALM_STUCK_OFF,  # noqa: E402
-                      CALM_STUCK_ON, GUARD_BOOST, GUARD_CALM, GUARD_MIC, MIC_STUCK_ON,
-                      MENU_XML, TOOLS_CE, Job, guard_script, load_folder)
+                      CALM_STUCK_ON, GUARD_BOOST, GUARD_CALM, GUARD_HEALTH, GUARD_LOGS, GUARD_MIC, HEALTH_STUCK_OFF,
+                      HEALTH_STUCK_ON, MIC_STUCK_ON, MENU_XML, TOOLS_CE, Job, guard_script, load_folder)
 
 UPSTREAM = ROOT.parent / "syncextpack"
 HAVE_UPSTREAM = (UPSTREAM / "FullPack").is_dir()
@@ -33,6 +34,20 @@ PARAMS = {"stock_size": len(STOCK)}
 COMMANDS = ["/SyncExtendedPack/Apps/Media/AutoKit/AutoKit.exe",  # as AutoKitPlugin.dll writes it
             "\\SyncExtendedPack\\Apps\\Tools\\explorer.exe",
             '"/Storage Card/My Apps/App.exe" -x', "  App.exe arg"]
+
+
+# An hour of CarPlay in the health log, cut short by a restart of SYNC 38 s after its last line.
+_REST = ("|processes 40|desktop Desktop.exe 30000 KB 25 threads|kernel NK.EXE 9000 KB 60 threads"
+         "|largest gwes.exe 12000 KB 40 threads")
+HOUR_THEN_RESTART = (
+    "2026-11-25 16:37:02|95|start|AutoKit.exe\r\n"
+    f"2026-11-25 16:37:02|95|sample|cpu ?|memory 40% 170000 KB free{_REST}|app AutoKit.exe 40000 KB 18 threads\r\n"
+    f"2026-11-25 17:39:42|3855|sample|cpu 100%|memory 90% 20000 KB free{_REST}"
+    "|app AutoKit.exe 190000 KB 18 threads\r\n"
+    f"2026-11-25 17:40:12|3885|sample|cpu 100%|memory 92% 12000 KB free{_REST}"
+    "|app AutoKit.exe 198000 KB 18 threads\r\n"
+    "2026-11-25 17:41:30|40|start|AutoKit.exe\r\n"
+    f"2026-11-25 17:41:30|40|sample|cpu ?|memory 40% 170000 KB free{_REST}|app AutoKit.exe 40000 KB 18 threads\r\n")
 
 
 def function(name):
@@ -1479,7 +1494,7 @@ class Loop(unittest.TestCase):
     def test_boost_on_then_off_keeps_the_guard(self):
         imported = self.run_job("runner-guard", "--boost", "250")
         self.assertIn("verified: runner guard is on (self-test: s2amrun ok", imported)
-        self.assertIn("priority 1), boost 250", imported)
+        self.assertIn("priority 1|idle 1|memory per program 38 of 40), boost 250", imported)
         self.assertEqual(self.boost_file(), b"250")
         self.assertEqual(self.runner(), GUARD)
         self.assertIn("runner guard (fixes the freeze when leaving an app): on, boost 250", self.status())
@@ -1554,7 +1569,7 @@ class Loop(unittest.TestCase):
     def test_calm_on_then_off_keeps_the_guard(self):
         imported = self.run_job("runner-guard", "--calm", "on")
         self.assertIn("verified: runner guard is on (self-test: s2amrun ok", imported)
-        self.assertIn("priority 1), calm on", imported)
+        self.assertIn("priority 1|idle 1|memory per program 38 of 40), calm on", imported)
         self.assertEqual(self.calm_file(), b"252")
         self.assertIsNone(self.boost_file())
         self.assertIn("runner guard (fixes the freeze when leaving an app): on, calm on", self.status())
@@ -1671,6 +1686,99 @@ class Loop(unittest.TestCase):
             guard_script(Job(SERIAL, "guard", params={"action": "disable", "mic": True, **PARAMS}))
         with self.assertRaises(ValueError):
             guard_script(Job(SERIAL, "guard", params={"action": "enable", "mic": "on", **PARAMS}))
+
+    def health_file(self):
+        path = self.car._resolve(GUARD_HEALTH)
+        return path.read_bytes() if path.exists() else None
+
+    def test_health_on_then_off_keeps_the_guard_and_off_takes_it_away(self):
+        imported = self.run_job("runner-guard", "--health", "on")
+        self.assertIn("memory per program 38 of 40), health log on (it counts the load and memory per program "
+                      "(38 of 40 programs))", imported)
+        self.assertEqual(self.health_file(), b"on")
+        self.assertIn("runner guard (fixes the freeze when leaving an app): on, health log on", self.status())
+        self.assertIn(", health log on", self.run_job("runner-guard"))  # turned on again: it stays
+        self.assertNotIn("health log on", self.run_job("runner-guard", "--health", "off"))
+        self.assertIsNone(self.health_file())
+        self.assertEqual(self.runner(), GUARD)
+        self.run_job("runner-guard", "--health", "on", "--mic", "on")
+        self.assertIn("verified: runner guard is off", self.run_job("runner-guard", "--off"))
+        self.assertIsNone(self.health_file())
+        self.assertEqual(self.runner(), STOCK)
+
+    def test_a_stuck_health_file_is_reported(self):
+        self.car.broken_copies.add(GUARD_HEALTH.lower())
+        self.assertIn("failed", self.run_job("runner-guard", "--health", "on"))
+        self.assertIsNone(self.health_file())
+        self.car.broken_copies.clear()
+        self.run_job("runner-guard", "--health", "on")
+        self.car.stuck_files.add(GUARD_HEALTH.lower())
+        imported = self.run_job("runner-guard", "--health", "off")
+        self.assertIn("failed", imported)
+        self.assertEqual(self.marker(imported), HEALTH_STUCK_ON)
+        imported = self.run_job("runner-guard", "--off")
+        self.assertIn("failed", imported)
+        self.assertEqual(self.marker(imported), HEALTH_STUCK_OFF)
+        self.assertEqual(self.runner(), STOCK)
+
+    def test_the_same_stick_inserted_again_after_a_restart_fetches_the_logs_and_changes_nothing(self):
+        work = self.tmp / "health"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(["job", "runner-guard", "--health", "on", "--serial", SERIAL, "--no-pack",
+                                       "--work", str(work)]), 0)
+        job = Job.from_json((work / "job.json").read_text())
+        (work / "install.bin").write_bytes(b"pack")
+        stick.prepare(self.stick, work / "install.bin", job, require_volume=False)
+        self.assertEqual((self.stick / "SyncExtPack" / "installed.bin").read_bytes(), stick.STAY)
+        self.car.insert(self.stick, work, job)  # the first visit turns the guard and its log on
+        self.assertEqual(self.health_file(), b"on")
+        # An hour of CarPlay; SYNC restarts by itself, and the stick goes in once it is up again.
+        hour = "".join(HOUR_THEN_RESTART.splitlines(keepends=True)[:4])
+        self.car.put(GUARD_LOGS[2][0], hour.encode())
+        self.car.put(GUARD_LOGS[0][0], b"0|start|AutoKit.exe\r\n")
+        self.car.now = "2026-11-25 17:42:00|70|now\r\n"
+        self.car.running.add("syncappsrunner.exe")  # an app is open: a first visit would stop on busy
+        self.car.insert(self.stick, work, job)  # the second visit
+        self.assertEqual(self.car.runs, 2)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.main(["stick", "import", str(self.stick), "--any-path"])
+        imported = out.getvalue()
+        self.assertIn("applied (stick was inserted again; nothing ran twice)", imported)
+        self.assertIn("health log: 1 watch, 1 with a restart of SYNC while the app ran", imported)
+        self.assertIn("SYNC RESTARTED while it ran: SYNC started again 38 s after the last line", imported)
+        self.assertIn("free memory 166 MB at the first line, 11 MB at the last, lowest 11 MB", imported)
+        report = Store().report(SERIAL, job.id)
+        self.assertEqual((report / "health.log").read_bytes(), hour.encode())
+        self.assertEqual((report / "now.txt").read_bytes(), b"2026-11-25 17:42:00|70|now\r\n")
+        self.assertEqual((report / "guard.log").read_bytes(), b"0|start|AutoKit.exe\r\n")
+        # imported, the stick must not run again: nothing it fetched would reach the Mac
+        self.assertFalse((self.stick / "SyncExtPack" / "install.bin").exists())
+
+    def test_every_report_copies_the_health_logs(self):
+        self.run_job("runner-guard", "--health", "on")
+        self.car.put(GUARD_LOGS[3][0], HOUR_THEN_RESTART.encode())  # moved aside at a later start
+        imported = self.run_job("inventory")
+        self.assertIn("SYNC RESTARTED while it ran", imported)
+
+    def test_health_script_passes_the_car_rules_and_only_on_runs_again(self):
+        for value in (True, False):
+            script = guard_script(Job(SERIAL, "guard", params={"action": "enable", "health": value, **PARAMS}))
+            mortscript.check(script)
+            self.assertEqual(stick.runs_again(Job(SERIAL, "guard", params={"action": "enable", "health": value,
+                                                                            **PARAMS})), value)
+        self.assertFalse(stick.runs_again(Job(SERIAL, "guard", params={"action": "enable", **PARAMS})))
+        mortscript.check(guard_script(Job(SERIAL, "guard", params={"action": "disable", **PARAMS})))
+        script = guard_script(Job(SERIAL, "guard", params={"action": "enable", "health": True, **PARAMS}))
+        replay = script[script.index("replayed.txt"):script.index("  Exit")]
+        self.assertLess(replay.index('out & "\\health.log"'), replay.index("--s2am-now"))  # the time comes last
+        for bad in ({"action": "disable", "health": True}, {"action": "enable", "health": "on"}):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                guard_script(Job(SERIAL, "guard", params={**PARAMS, **bad}))
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            code = cli.main(["job", "runner-guard", "--off", "--health", "on", "--serial", SERIAL, "--no-pack",
+                             "--work", str(self.tmp / "never")])
+        self.assertNotEqual(code, 0)
 
     def test_boost_and_off_cannot_be_combined(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -2242,6 +2350,311 @@ int main(int argc, char **argv)
         self.assertLess(append.index("EnterCriticalSection(&log_lock);"), append.index("CreateFileW("))
         self.assertLess(append.index("CloseHandle(file);"), append.index("LeaveCriticalSection(&log_lock);"))
         self.assertLess(SOURCE.index("InitializeCriticalSection(&log_lock);"), SOURCE.index("judge_again(&rules);"))
+
+
+class HealthSource(unittest.TestCase):
+    """The health log's files and calls, as the job and the import expect them."""
+
+    def test_the_paths_are_the_jobs(self):
+        for name, path in (("HEALTH_PATH", GUARD_HEALTH), ("LOG_PATH", GUARD_LOGS[0][0]),
+                           ("LOG_OLD", GUARD_LOGS[1][0]), ("HEALTH_LOG", GUARD_LOGS[2][0]),
+                           ("HEALTH_OLD", GUARD_LOGS[3][0])):
+            self.assertIn('L"' + path.replace("\\", "\\\\") + '"', define(name), name)
+
+    def test_looks_its_two_functions_up_and_imports_nothing_new(self):
+        self.assertIn('LOOKUP(core, IdleTimeFn, L"GetIdleTime")', SOURCE)
+        self.assertIn('LOOKUP(core, ProcVmFn, L"CeGetProcVMInfo")', SOURCE)
+        self.assertNotRegex(SOURCE, r"[^\"]CeGetProcVMInfo\(|[^\"]GetIdleTime\(")
+
+    def test_runs_only_while_the_guard_watches_and_ends_with_it(self):
+        self.assertIn("    if (watching)\n        start_health(name);", SOURCE)
+        main = function("WinMain")
+        self.assertLess(main.index("health(watched.pid);"), main.index("switch (judge("))
+        self.assertLess(main.index("calm_end();"), main.index("health_end();"))
+
+    def test_the_guard_log_is_kept_aside_not_emptied(self):
+        self.assertIn("keep_small(LOG_PATH, LOG_OLD, LOG_LIMIT);", SOURCE)
+        self.assertNotIn('append(LOG_PATH, "log restarted', SOURCE)
+        main = function("WinMain")  # only the guard that watches moves it, never a second one passing on
+        self.assertIn("    if (watching)  /* only the one that watches", main)
+        self.assertLess(main.index("watching = guard"), main.index("keep_small(LOG_PATH"))
+
+
+@unittest.skipUnless(shutil.which("cc"), "needs a C compiler")
+@unittest.skipIf(os.name == "nt", "its stand-ins use Unix C calls: needs a Unix host (#6)")
+class HealthLog(unittest.TestCase):
+    """start_health(), health() and health_end() from s2amrun.c over a fake kernel: five processes, the
+    kernel's memory count per process, an idle counter and a clock. What they write must read back
+    with s2am.health, which the import uses."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.work = Path(tempfile.mkdtemp())
+        names = ("put_uint", "put_text", "put_wide", "is_blank", "keep_small", "put_two", "put_when", "load_health",
+                 "health_processes", "health_memory", "health_put", "health_sample", "health_mark", "start_health",
+                 "health", "health_end", "argument", "now_line")
+        cls.program = build(cls.work, [
+            *WINDOWS, "#include <wctype.h>", "typedef void *HMODULE;", "typedef uintptr_t UINT_PTR;",
+            "typedef unsigned short WORD;", "#define MAX_PATH 260",
+            "typedef struct { WORD wYear, wMonth, wDayOfWeek, wDay, wHour, wMinute, wSecond, wMilliseconds; } "
+            "SYSTEMTIME;",
+            "typedef struct { DWORD dwLength, dwMemoryLoad, dwTotalPhys, dwAvailPhys, dwTotalPageFile, "
+            "dwAvailPageFile, dwTotalVirtual, dwAvailVirtual; } MEMORYSTATUS;",
+            "#define GENERIC_READ 0x80000000", "#define FILE_SHARE_READ 1", "#define OPEN_EXISTING 3",
+            "#define FILE_ATTRIBUTE_NORMAL 0x80",
+            define("HEALTH_PATH"), define("HEALTH_LOG"), define("HEALTH_OLD"), define("HEALTH_LIMIT"),
+            define("HEALTH_MS"), define("HEALTH_PROCESSES"), define("NO_IDLE_TIME"), define("TH32CS_SNAPPROCESS"),
+            define("TH32CS_SNAPNOHEAPS"),
+            declared(r"typedef struct \{[^}]*\} ProcessEntry;"),
+            declared(r"typedef HANDLE \(WINAPI \*SnapshotFn\)\([^;]*\);"),
+            declared(r"typedef BOOL \(WINAPI \*ProcessFn\)\([^;]*\);"),
+            declared(r"typedef BOOL \(WINAPI \*CloseSnapshotFn\)\([^;]*\);"),
+            declared(r"typedef DWORD \(WINAPI \*IdleTimeFn\)\([^;]*\);"),
+            declared(r"typedef struct \{[^}]*\} ProcVmInfo;"),
+            declared(r"typedef BOOL \(WINAPI \*ProcVmFn\)\([^;]*\);"),
+            declared(r"typedef struct \{[^}]*\} Health;"),
+            declared(r"static SnapshotFn snapshot;"), declared(r"static ProcessFn first_process, next_process;"),
+            declared(r"static CloseSnapshotFn close_snapshot;"), declared(r"static BOOL health_on;"),
+            declared(r"static IdleTimeFn idle_time;"), declared(r"static ProcVmFn proc_vm;"),
+            declared(r"static DWORD health_tick, health_idle;"), declared(r"static BOOL health_known;"),
+            declared(r"static Health health_list\[HEALTH_PROCESSES\];"),
+            r"""
+#define LOOKUP(module, type, name) ((type)lookup(module, name))
+#define _wcsicmp fake_wcsicmp
+static const char *content;  /* the health file's text; NULL: there is none */
+static DWORD tick = 1000, idle_ms;
+static int has_idle = 1, has_vm = 1, circular, no_list, big_log, huge_log, move_fails, vm_calls, listed;
+static const WCHAR *names[] = {L"NK.EXE", L"Desktop.exe", L"gwes.exe", L"AutoKit.exe", L"tiny.exe"};
+static const DWORD pids[] = {1, 2, 3, 4, 5}, counts[] = {60, 25, 40, 18, 2};
+static const DWORD kbs[] = {9000, 30000, 12000, 50000, 100};
+
+static int fake_wcsicmp(const WCHAR *a, const WCHAR *b)
+{
+    while (*a && towlower(*a) == towlower(*b)) {
+        a++;
+        b++;
+    }
+    return (int)towlower(*a) - (int)towlower(*b);
+}
+
+static const char *named(const WCHAR *path)
+{
+    return !wcscmp(path, HEALTH_LOG) ? "health.log" : !wcscmp(path, HEALTH_OLD) ? "health-old.log"
+         : !wcscmp(path, HEALTH_PATH) ? "health file" : !wcscmp(path, L"now.txt") ? "now.txt" : "other";
+}
+
+static HANDLE CreateFileW(const WCHAR *path, DWORD access, DWORD share, void *security, DWORD disposition,
+                          DWORD attributes, HANDLE template_file)
+{
+    (void)access; (void)share; (void)security; (void)disposition; (void)attributes; (void)template_file;
+    if (!wcscmp(path, HEALTH_PATH))
+        return content ? (HANDLE)2000 : INVALID_HANDLE_VALUE;
+    return (big_log || huge_log) && !wcscmp(path, HEALTH_LOG) ? (HANDLE)2001 : INVALID_HANDLE_VALUE;
+}
+
+static BOOL ReadFile(HANDLE file, void *buffer, DWORD size, DWORD *got, void *overlapped)
+{
+    (void)file; (void)overlapped;
+    *got = (DWORD)strlen(content) < size ? (DWORD)strlen(content) : size;
+    memcpy(buffer, content, *got);
+    return TRUE;
+}
+
+static DWORD GetFileSize(HANDLE file, DWORD *high)
+{
+    (void)file; (void)high;
+    return huge_log ? HEALTH_LIMIT * 4 + 1 : HEALTH_LIMIT + 1;
+}
+static BOOL CloseHandle(HANDLE handle) { (void)handle; return TRUE; }
+static BOOL DeleteFileW(const WCHAR *path) { printf("delete %s\n", named(path)); return TRUE; }
+static BOOL MoveFileW(const WCHAR *from, const WCHAR *to)
+{
+    printf("move %s to %s\n", named(from), named(to));
+    return !move_fails;
+}
+static HMODULE LoadLibraryW(const WCHAR *name) { (void)name; return (HMODULE)1; }
+static DWORD GetTickCount(void) { return tick; }
+
+static void GetLocalTime(SYSTEMTIME *now)
+{
+    now->wYear = 2026; now->wMonth = 11; now->wDay = 25; now->wHour = 17;
+    now->wMinute = (WORD)(tick / 60000 % 60); now->wSecond = (WORD)(tick / 1000 % 60);
+}
+
+static void GlobalMemoryStatus(MEMORYSTATUS *memory)
+{
+    if (memory->dwLength != sizeof(MEMORYSTATUS))
+        printf("no length\n");
+    memory->dwMemoryLoad = 45;
+    memory->dwAvailPhys = 160000 * 1024;
+}
+
+static void append(const WCHAR *path, const char *text, BOOL truncate)
+{
+    printf("%s%s|%s", named(path), truncate ? " emptied" : "", text);
+}
+
+static void note(const char *event, const char *detail, unsigned long value)
+{
+    (void)detail; (void)value;
+    printf("note %s\n", event);
+}
+
+static HANDLE fake_snapshot(DWORD flags, DWORD pid)
+{
+    if (flags != (TH32CS_SNAPPROCESS | TH32CS_SNAPNOHEAPS) || pid)
+        printf("wrong list\n");
+    return no_list ? INVALID_HANDLE_VALUE : (HANDLE)5000;
+}
+
+static BOOL fake_next(HANDLE list, ProcessEntry *entry)
+{
+    (void)list;
+    if (listed >= 5)
+        return FALSE;
+    if (entry->dwSize != sizeof(ProcessEntry))
+        printf("no size\n");
+    entry->th32ProcessID = pids[listed];
+    entry->cntThreads = counts[listed];
+    wcscpy(entry->szExeFile, names[listed]);
+    listed++;
+    return TRUE;
+}
+
+static BOOL fake_first(HANDLE list, ProcessEntry *entry) { listed = 0; return fake_next(list, entry); }
+static BOOL fake_close(HANDLE list) { (void)list; return TRUE; }
+static DWORD fake_idle(void) { return idle_ms; }
+
+static BOOL fake_vm(int index, DWORD size, ProcVmInfo *info)
+{
+    vm_calls++;
+    if (size != sizeof(ProcVmInfo) || index < 0 || index > 20)
+        return FALSE;
+    if (index >= 5 && !circular)
+        return FALSE;
+    info->hProc = (HANDLE)(uintptr_t)pids[index % 5];  /* in a circle the kernel comes round again */
+    info->cbRwMemUsed = kbs[index % 5] * 1024;
+    return TRUE;
+}
+
+static void *lookup(HMODULE module, const WCHAR *name)
+{
+    (void)module;
+    if (!wcscmp(name, L"GetIdleTime"))
+        return has_idle ? (void *)fake_idle : NULL;
+    if (!wcscmp(name, L"CeGetProcVMInfo"))
+        return has_vm ? (void *)fake_vm : NULL;
+    printf("looked up another function\n");
+    return NULL;
+}
+""",
+            *(function(name) for name in names),
+            r"""
+int main(int argc, char **argv)
+{
+    /* the file's text ("-": none), flags (i: no GetIdleTime, v: no CeGetProcVMInfo, c: its list runs in a
+       circle, n: no process list, b: health.log is over its limit, h: four times over, m: it cannot be
+       moved), then one letter per step: s the guard starts watching AutoKit, l a look with AutoKit
+       running, w a look after it ended, + 10 s pass with 1 s idle, e the watch ends, N --s2am-now */
+    const char *step;
+    WCHAR target[] = L" \"now.txt\"";
+    (void)argc;
+    content = strcmp(argv[1], "-") ? argv[1] : NULL;
+    has_idle = !strchr(argv[2], 'i');
+    has_vm = !strchr(argv[2], 'v');
+    circular = strchr(argv[2], 'c') != NULL;
+    no_list = strchr(argv[2], 'n') != NULL;
+    big_log = strchr(argv[2], 'b') != NULL;
+    huge_log = strchr(argv[2], 'h') != NULL;
+    move_fails = strchr(argv[2], 'm') != NULL;
+    snapshot = fake_snapshot;
+    first_process = fake_first;
+    next_process = fake_next;
+    close_snapshot = fake_close;
+    for (step = argv[3]; *step; step++) {
+        switch (*step) {
+        case 's': start_health(L"AutoKit.exe"); break;
+        case 'l': health(4); break;
+        case 'w': health(0); break;
+        case '+': tick += 10000; idle_ms += 1000; break;
+        case 'e': health_end(); break;
+        case 'N': now_line(target); break;
+        }
+    }
+    printf("vm calls %d\n", vm_calls);
+    return 0;
+}
+"""])
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.work)
+
+    def run_health(self, content, steps, flags="-"):
+        return subprocess.run([str(self.program), content, flags, steps], capture_output=True, text=True,
+                              check=True).stdout.splitlines()
+
+    def logged(self, out):
+        """The health.log lines, read back as the import reads them."""
+        return health.parse("\n".join(line.split("|", 1)[1] for line in out if line.startswith("health.log|")))
+
+    def test_without_the_file_nothing_runs(self):
+        self.assertEqual(self.run_health("-", "sl+++le"), ["vm calls 0"])  # not even a log line
+        for content in ("off", "onn", "o n", "1", "", "on  x"):
+            self.assertEqual(self.run_health(content, "sl+++le"),
+                             ["note health|off: the health file does not hold on", "vm calls 0"], content)
+
+    def test_a_line_at_once_then_every_30_s_and_the_end(self):
+        out = self.run_health("on\r\n", "sl+l+l+l+++le")
+        self.assertEqual(out[0], "health.log|2026-11-25 17:00:01|1|start|AutoKit.exe")
+        self.assertEqual(out[1], "note health|on: a line every 30 s in health.log")
+        lines = self.logged(out)
+        self.assertEqual([line.kind for line in lines], ["start", "sample", "sample", "sample", "end"])
+        self.assertEqual([line.up for line in lines], [1, 1, 31, 61, 61])
+        first, second = lines[1], lines[2]
+        self.assertIsNone(first.cpu)  # nothing to measure against yet
+        self.assertEqual(second.cpu, 90)  # 3 s idle in 30 s
+        self.assertEqual(first.free_kb, 160000)
+        self.assertEqual(first.fields["processes"], "5")
+        self.assertEqual(first.program("app"), ("AutoKit.exe", 50000, 18))
+        self.assertEqual(first.program("desktop"), ("Desktop.exe", 30000, 25))
+        self.assertEqual(first.program("kernel"), ("NK.EXE", 9000, 60))
+        self.assertEqual(first.program("largest"), ("gwes.exe", 12000, 40))  # not the app, Ford's screens or NK
+        self.assertEqual(out[-1], "vm calls 18")  # three looks: five processes each, then the no that ends it
+
+    def test_after_the_app_ended_it_says_none(self):
+        line = self.logged(self.run_health("on", "sw"))[1]
+        self.assertEqual(line.fields["app"], "none")
+        self.assertEqual(line.program("largest"), ("AutoKit.exe", 50000, 18))
+
+    def test_a_list_in_a_circle_stops_where_it_began(self):
+        out = self.run_health("on", "sl", "c")
+        self.assertEqual(out[-1], "vm calls 6")
+        self.assertEqual(self.logged(out)[1].program("app"), ("AutoKit.exe", 50000, 18))
+
+    def test_without_the_functions_or_the_list_it_writes_what_it_has(self):
+        lines = self.logged(self.run_health("on", "sl+++l", "iv"))
+        self.assertIsNone(lines[2].cpu)
+        self.assertEqual(lines[2].program("app"), ("AutoKit.exe", None, 18))
+        self.assertEqual(lines[2].fields["largest"], "none")
+        lines = self.logged(self.run_health("on", "sl", "n"))
+        self.assertEqual(lines[1].fields["no"], "process list")
+        self.assertEqual(lines[1].free_kb, 160000)
+
+    def test_a_full_log_is_moved_aside_once_per_start(self):
+        out = self.run_health("on", "sl", "b")
+        self.assertEqual(out[:3], ["delete health-old.log", "move health.log to health-old.log",
+                                   "health.log|2026-11-25 17:00:01|1|start|AutoKit.exe"])
+        out = self.run_health("on", "sl", "bm")  # not moved: it stays, last lines and all, until the next start
+        self.assertEqual(out[:3], ["delete health-old.log", "move health.log to health-old.log",
+                                   "health.log|2026-11-25 17:00:01|1|start|AutoKit.exe"])
+        out = self.run_health("on", "sl", "hm")
+        self.assertEqual(out[2], "health.log emptied|log restarted")  # only far over its limit: never without end
+
+    def test_the_now_line_for_a_stick_that_fetches_the_logs(self):
+        out = self.run_health("-", "+++N")  # no health file needed: the stick asks for it
+        self.assertEqual(out[0], "now.txt emptied|2026-11-25 17:00:31|31|now")
+        self.assertEqual(health.parse(out[0].split("|", 1)[1])[0].kind, "now")
 
 
 if __name__ == "__main__":

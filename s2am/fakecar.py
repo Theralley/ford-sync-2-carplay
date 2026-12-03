@@ -13,8 +13,8 @@ import shutil
 from pathlib import Path
 
 from .job import (AUTOKIT_CE, AUTOKIT_LOGS, AUTOKIT_MODULES, BACKUP_DIR, BOOST_STUCK_OFF, BOOST_STUCK_ON, CHANGING,
-                  BOOST_STUCK_WRITE, CALM_LEVEL, CALM_STUCK_OFF, CALM_STUCK_ON, GUARD_BOOST, GUARD_CALM, GUARD_LOG,
-                  GUARD_MIC, MIC_GATE_APPLIED, MIC_GATE_FILE, MIC_STUCK_OFF, MIC_STUCK_ON, INVENTORY_ROOT, LOAD_LOGS, MENU_XML, NEON_REPORT, OLD_REPORT_MARKER,
+                  BOOST_STUCK_WRITE, CALM_LEVEL, CALM_STUCK_OFF, CALM_STUCK_ON, GUARD_BOOST, GUARD_CALM, GUARD_HEALTH,
+                  GUARD_LOGS, GUARD_MIC, HEALTH_STUCK_OFF, HEALTH_STUCK_ON, MIC_GATE_APPLIED, MIC_GATE_FILE, MIC_STUCK_OFF, MIC_STUCK_ON, INVENTORY_ROOT, LOAD_LOGS, MENU_XML, NEON_REPORT, OLD_REPORT_MARKER,
                   PHASE_DIR, PLUGINS_MASK, REPORTS_DIR, STICK_MOUNTS, SWAP_KINDS, TOOLS_CE, Job, bundle_parts,
                   ce_path, load_folder, swap_lines, swap_target)
 
@@ -38,6 +38,7 @@ class FakeCar:
         self.stuck_files: set[str] = set()  # lower-case CE paths whose Delete (or DelTree) silently fails
         self.stick: Path | None = None  # the stick in the car: its files are under STICK_MOUNTS[0] for the knobs
         self.registry: dict[str, dict[str, str]] = {}  # "HKLM\\Services\\X" -> values
+        self.now = "2026-11-25 18:00:00|600|now\r\n"  # what s2amrun.exe --s2am-now writes
         self.watch_lines: list[str] = ["12:00:00.000|start|s2am watch|seconds 180|toolhelp 1",
                                        "12:00:00.010|proc+|57|AutoKit.exe|threads 9", "12:03:00.000|end"]
         self.notify_lines: list[str] = ["0|start|180", "5|REG|_UIGEAR_BOX_NOTIFY_|0x0000c0de", "9|end|"]
@@ -123,6 +124,10 @@ class FakeCar:
             (out / "replayed.txt").write_bytes(job.id.encode())
             if job.kind in ("akcfg", "guard") and job.params.get("measure"):
                 self._collect(out, job.id)
+            if job.kind == "guard" and job.params.get("health"):
+                self._guard_logs(out)
+                if self.native_runs:  # then s2amrun.exe --s2am-now: the car's time and SYNC's seconds
+                    (out / "now.txt").write_bytes(self.now.encode())
             for part in bundle_parts(job) if job.kind == "bundle" else []:
                 (out.parent / part.id).mkdir(exist_ok=True)
                 (out.parent / part.id / "replayed.txt").write_bytes(part.id.encode())
@@ -221,9 +226,7 @@ class FakeCar:
         lang = self._resolve(f"{AUTOKIT_CE}\\lang")
         if lang.exists():
             shutil.copyfile(lang, out / "autokit-lang.bin")
-        guard_log = self._resolve(GUARD_LOG)
-        if guard_log.exists():
-            shutil.copyfile(guard_log, out / "guard.log")
+        self._guard_logs(out)
         if self.exists(GUARD_BOOST):
             shutil.copyfile(self._resolve(GUARD_BOOST), out / "guard-boost.txt")
         if self.exists(GUARD_CALM):
@@ -511,6 +514,12 @@ class FakeCar:
             self._resolve(ce_path(path)).unlink(missing_ok=True)
         return True
 
+    def _guard_logs(self, out: Path) -> None:
+        """The guard's logs and its health file, those that are there (job._guard_logs)."""
+        for where, name in (*GUARD_LOGS, (GUARD_HEALTH, "guard-health.txt")):
+            if self.exists(where):
+                shutil.copyfile(self._resolve(where), out / name)
+
     def _collect(self, out: Path, job_id: str) -> None:
         for name in LOAD_LOGS:
             source = self._resolve(f"{load_folder(job_id)}\\{name}")
@@ -635,7 +644,8 @@ class FakeCar:
                 return False
             (out / "guard-selftest.txt").write_bytes(("s2amrun ok|s2am runner guard|toolhelp 1|"
                                                     "processes 40|desktop 1|desktop_visible 1|background 1|"
-                                                    f"priority {int(self.thread_priority)}\r\n").encode())
+                                                    f"priority {int(self.thread_priority)}|idle 1|"
+                                                    "memory per program 38 of 40\r\n").encode())
             if original.exists() and size(original) != stock:
                 if size(runner) != stock:
                     (out / "backup-bad.txt").write_bytes("neither is the stock runner".encode())
@@ -651,9 +661,12 @@ class FakeCar:
                 return False
             if job.params.get("calm") is not None and not self._guard_calm(out, job.params["calm"], CALM_STUCK_ON):
                 return False
-            if job.params.get("mic") is not None:
-                return self._guard_flag(out, GUARD_MIC, b"find" if job.params["mic"] == "find" else b"on",
-                                        bool(job.params["mic"]), MIC_STUCK_ON, "microphone")
+            if job.params.get("mic") is not None and not self._guard_flag(
+                    out, GUARD_MIC, b"find" if job.params["mic"] == "find" else b"on", bool(job.params["mic"]),
+                    MIC_STUCK_ON, "microphone"):
+                return False
+            if job.params.get("health") is not None:
+                return self._guard_flag(out, GUARD_HEALTH, b"on", job.params["health"], HEALTH_STUCK_ON, "health file")
             return True
         elif original.exists():
             if size(original) != stock:
@@ -670,7 +683,8 @@ class FakeCar:
                 return False
         if job.params["action"] == "disable":
             return (self._guard_calm(out, False, CALM_STUCK_OFF)
-                    and self._guard_flag(out, GUARD_MIC, b"on", False, MIC_STUCK_OFF, "microphone"))
+                    and self._guard_flag(out, GUARD_MIC, b"on", False, MIC_STUCK_OFF, "microphone")
+                    and self._guard_flag(out, GUARD_HEALTH, b"on", False, HEALTH_STUCK_OFF, "health file"))
         return True
 
     def _guard_flag(self, out: Path, where: str, text: bytes, on: bool, stuck: str, what: str) -> bool:

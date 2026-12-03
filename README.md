@@ -133,6 +133,11 @@ Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**,
   screen. It reaches the car with the next `s2am job runner-guard` stick. Until then, restart
   SYNC, and wait a few seconds after Exit before inserting a stick
   ([P1-TESTLOG.md](docs/P1-TESTLOG.md), 2026-11-15).
+- **SYNC restarted by itself after about an hour of CarPlay** (reported 2026-11-24,
+  [issue 7](https://github.com/Theralley/sync2-auto-magic/issues/7)). Cause not known yet. The
+  runner guard's health log (`runner-guard --health on`) records load and memory. It caught one
+  restart, on 2026-12-01: memory had not run out, and CarPlay was not running at the time
+  ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)).
 - The parking sensors' pop-up does not appear while AutoKit is open. Leave AutoKit before
   reversing ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)). A reverse camera is untested: the
   test car has none.
@@ -166,7 +171,7 @@ run the same system, but nothing is guaranteed.
 | Apple CarPlay over a cable | **Works in the car, very slow** (2026-11-04): [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | A smaller CarPlay picture to lower the load (`autokit-config --screen 640,384,10`) | **Works in the car** (2026-11-15): the processor is no longer full all the time and CarPlay feels much faster; the picture sits in the middle with a black frame. The car is left on this setting |
 | Faster video decoder files for AutoKit, our own FFmpeg build (`s2am job decoder`, with its undo stick) | About 20% fewer emulated instructions with matching test pictures; **no measured car speed gain yet**. Both inspections found stock DLLs; the corrected installation awaits its first car test. The binaries are not in this repository ([next tests](docs/PERFORMANCE.md#next-useful-tests-november-16)) |
-| The car's microphone for Siri and calls (`s2am job autokit-mic-gate`, undo with `autokit-patched`) | **Works in the car** (2026-11-19). Call quality for the other side is not good yet: echo, choppy, late ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)) |
+| The car's microphone for Siri and calls (`s2am job autokit-mic-gate`, undo with `autokit-patched`) | **Worked in the car** (2026-11-19). Call quality for the other side is not good yet: echo, choppy, late. After SYNC restarted on its own on 2026-12-01 the microphone stopped working; the gate was installed again on 2026-12-02 and checked byte for byte, but **is not tested yet** ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)) |
 | CarPlay before Ford's own screen program (`s2am job flash-tune --prio 253 --fast-prio 253`, undo with `--undo`) | **Works in the car** (2026-11-20): CarPlay is much smoother after a SYNC restart. One car, one day; the parking pop-up and a camera at this setting are unchecked ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)) |
 | More CPU time for foreground CarPlay (`runner-guard --boost 250 --measure`) | Guarded priority comparison prepared in source, **not yet tested in the car**. Priority restoration and actual sampling gaps must be checked ([plan](docs/PROGRESS-2026-11-16.md#goal-2-give-foreground-carplay-more-processor-time)) |
 | A higher processor clock (overclocking) | **Active research; no validated CPU transition yet.** The standalone clock reader failed with mapping error 87. A separate read-only driver prototype has passed host tests and a server build; independent review completed; USB integration and car activation remain pending ([clock goals](docs/PROGRESS-2026-11-16.md#goal-3-a-controlled-overclock-experiment)) |
@@ -335,6 +340,7 @@ python3 -m s2am job runner-guard --serial YOURSERIAL                 # fix: no f
 python3 -m s2am job runner-guard --off --serial YOURSERIAL           # put SyncExtPack's original launcher back
 python3 -m s2am job runner-guard --boost 250 --measure 600 --serial YOURSERIAL  # untried priority comparison
 python3 -m s2am job runner-guard --boost off --serial YOURSERIAL     # the guard stays, the boost goes
+python3 -m s2am job runner-guard --health on --serial YOURSERIAL     # log load and memory every 30 s (issue 7)
 python3 -m s2am job autokit-mic-gate --serial YOURSERIAL             # Siri and calls through the car's microphone
 python3 -m s2am job flash-tune --prio 253 --fast-prio 253 --serial YOURSERIAL  # CarPlay before Ford's screens
 python3 -m s2am job flash-tune --undo --serial YOURSERIAL            # Ford's values back

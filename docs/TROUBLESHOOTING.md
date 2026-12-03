@@ -104,6 +104,25 @@ That brought SYNC back every time. Last resort: engine off, lock the car, wait 1
 - **Not needed:** `runner-guard --mic`. The log shows the driver had already connected the
   microphone each time (the router answered "already connected"), so leave it off.
 
+### SYNC restarts by itself after about an hour of CarPlay
+- **Seen:** reported 2026-11-24 ([issue 7](https://github.com/Theralley/sync2-auto-magic/issues/7)).
+  After about an hour in CarPlay, SYNC crashed completely and started again by itself.
+- **Cause:** not known. Suspects, none checked: memory that slowly runs out, SYNC's own watchdog
+  after a long time at full processor load, and heat.
+- **To find out:** turn on the runner guard's health log:
+  `s2am job runner-guard --health on --serial YOURSERIAL`. Restart SYNC, do not open AutoKit, then
+  insert the stick. While an app runs, the guard writes a line every 30 s to `health.log` on the
+  car. The line holds the car's time, the seconds since SYNC started, the processor's load, free
+  memory, and the memory and threads of the app, Desktop.exe, the kernel and the largest other
+  program. Drive as usual.
+- **After a restart:** let SYNC start up, then insert the same stick again. It only fetches the
+  logs. `stick import` then says whether SYNC restarted while the app ran: a restart within a few
+  minutes of the last line. After hours, the car was simply switched off. The import also shows the
+  last lines before the restart. Any later job stick fetches the logs too.
+- **Not yet known:** whether this SYNC gives memory per program (`CeGetProcVMInfo`). The guard's
+  self-test says so at the first import. Without it, only free memory is logged.
+- **Turn it off:** `--health off`, or `--off` for the whole guard.
+
 ### CarPlay does not come back after switching to the radio
 - **Seen:** 2026-11-14. The radio was started while CarPlay played music. The music then played
   on the radio, and CarPlay's music would not start until the cable was pulled out and put back

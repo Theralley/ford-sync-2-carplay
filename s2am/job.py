@@ -51,6 +51,15 @@ CALM_LEVEL = 252
 # The runner guard's microphone (s2amrun.c): holds "on" = while the app runs, the guard asks
 # SYNC's audio router to connect the microphone to the recording device the app opens.
 GUARD_MIC = "\\SyncExtendedPack\\_s2am\\guard-mic.txt"
+# The runner guard's health log (s2amrun.c): holds "on" = while the guard watches an app it writes
+# a line every 30 s to health.log on the car, for a restart of SYNC to leave its last minutes
+# behind (issue 7). Absent = off.
+GUARD_HEALTH = "\\SyncExtendedPack\\_s2am\\guard-health.txt"
+# The guard's logs on the car and their names in a report. A log over its limit becomes the -old
+# one when the guard starts, so the last one before a restart is still there.
+GUARD_LOGS = ((GUARD_LOG, "guard.log"), ("\\SyncExtendedPack\\_s2am\\guard-old.log", "guard-old.log"),
+              ("\\SyncExtendedPack\\_s2am\\health.log", "health.log"),
+              ("\\SyncExtendedPack\\_s2am\\health-old.log", "health-old.log"))
 DRIVE_SECONDS = 4 * 3600  # s2amdrive.exe and s2amwatch.exe stop by themselves after this
 LOAD_SECONDS = 1800  # logger --load: long enough for each screen and CarPlay in turn
 LOAD_DIR = "\\SyncExtendedPack\\_s2am\\load"  # logger --load writes here, so the stick can leave
@@ -230,9 +239,7 @@ def _inventory() -> list[str]:
         f'If (FileExists({_quote(AUTOKIT_CE + chr(92) + "lang")}))',
         f'  Copy({_quote(AUTOKIT_CE + chr(92) + "lang")}, out & "\\autokit-lang.bin", TRUE)',
         "EndIf",
-        f"If (FileExists({_quote(GUARD_LOG)}))",
-        f'  Copy({_quote(GUARD_LOG)}, out & "\\guard.log", TRUE)',
-        "EndIf",
+        *_guard_logs(),
         f"If (FileExists({_quote(GUARD_BOOST)}))",
         f'  Copy({_quote(GUARD_BOOST)}, out & "\\guard-boost.txt", TRUE)',
         "EndIf",
@@ -247,6 +254,15 @@ def _inventory() -> list[str]:
             f'  Copy({_quote(AUTOKIT_CE + chr(92) + name)}, out & "\\autokit-{name}", TRUE)',
             "EndIf")],
     ]
+
+
+def _guard_logs(indent: str = "") -> list[str]:
+    """Copy the runner guard's logs and its health file into the report, those that are there."""
+    lines = []
+    for path, name in (*GUARD_LOGS, (GUARD_HEALTH, "guard-health.txt")):
+        lines += [f"{indent}If (FileExists({_quote(path)}))", f'{indent}  Copy({_quote(path)}, out & "\\{name}", TRUE)',
+                  f"{indent}EndIf"]
+    return lines
 
 
 def _footer(job: Job) -> list[str]:
@@ -630,6 +646,10 @@ def guard_script(job: Job) -> str:
     ``measure`` (seconds, on only): once all of that is in place the job starts the watcher and
     the load logger, as an AutoKit settings job does (_measure); the same stick, inserted again,
     fetches their logs, so a boost can be compared in numbers.
+
+    ``health`` (on only): True writes the guard's health file, False removes it; without it the
+    health log stays as it is. With True the same stick, inserted again (after a restart of
+    SYNC, say), fetches the guard's logs and changes nothing.
     """
     action, stock = job.params.get("action"), job.params.get("stock_size")
     boost = job.params.get("boost")
@@ -648,10 +668,19 @@ def guard_script(job: Job) -> str:
     measure = job.params.get("measure")
     if measure is not None and action != "enable":
         raise ValueError("only a job that turns the guard on can measure")
+    health = job.params.get("health")
+    if health is not None and (action != "enable" or not isinstance(health, bool)):
+        raise ValueError(f"invalid runner guard health {health!r}")
     measuring = _measure(job, measure) if measure is not None else []
     runner, original = "tools & \"\\SyncAppsRunner.exe\"", "tools & \"\\SyncAppsRunner.orig.exe\""
     guard = f'{_quote(ce_path(job.job_dir))} & "\\s2amrun.exe"'
-    lines = _header(job, _collect(job.id, "  ") if measuring else []) + [
+    # Inserted again: the logs, then the car's time and SYNC's seconds (the job's own copy of the
+    # guard, which UpdateService has just put back). In that order: a line the guard writes in
+    # between must not come after the time. A watch the log leaves without an end then reads as
+    # SYNC still running, or as started again since.
+    again = (_collect(job.id, "  ") if measuring else []) + \
+        ([*_guard_logs("  "), f'  RunWait({guard}, "--s2am-now " & out & "\\now.txt")'] if health else [])
+    lines = _header(job, again) + [
         f"tools = {_quote(TOOLS_CE)}",
         'If (ProcExists("SyncAppsRunner.exe"))',
         *_stop("busy.txt", "an app is open: restart SYNC, then prepare the stick again", "  "),
@@ -706,6 +735,8 @@ def guard_script(job: Job) -> str:
             lines += _calm_lines(calm)
         if mic is not None:
             lines += _mic_lines(mic)
+        if health is not None:
+            lines += _health_lines(health)
         lines += measuring
     else:
         lines += [
@@ -730,6 +761,7 @@ def guard_script(job: Job) -> str:
             "EndIf",
             *_calm_lines(False, CALM_STUCK_OFF),
             *_mic_lines(False, MIC_STUCK_OFF),
+            *_health_lines(False, HEALTH_STUCK_OFF),
         ]
     return _script(lines + _inventory() + _footer(job))
 
@@ -746,26 +778,45 @@ MIC_STUCK_OFF = ("the guard is off (the original runner is in place), but its mi
                  "would bring the microphone back")
 
 
+HEALTH_STUCK_ON = "the health file could not be removed: the guard is on, and the health log stays on"
+HEALTH_STUCK_OFF = ("the guard is off (the original runner is in place), but its health file could not be "
+                    "removed: it does nothing without the guard, but turning the guard on again "
+                    "would bring the health log back")
+
+
+def _flag_lines(where: str, text: str | None, stuck: str, failed: str) -> list[str]:
+    """A guard option kept as a small file: written with ``text`` and read back, or removed (None),
+    checked on the car. The inventory then copies what is there. The guard reads the file each
+    time it starts an app."""
+    path, name = _quote(where), where.rsplit("\\", 1)[1]
+    gone = [f"Delete({path})", f"If (FileExists({path}))"]
+    if text is None:
+        return [*gone, *_stop("copy-failed.txt", stuck, "  "), "EndIf"]
+    return [
+        'MkDir("\\SyncExtendedPack\\_s2am")',
+        f'WriteFile({path}, "{text}")',
+        f'If (ReadFile({path}) ne "{text}")',
+        *["  " + line for line in gone],
+        f'    Copy({path}, out & "\\{name}", TRUE)',
+        "  EndIf",
+        *_stop("copy-failed.txt", failed, "  "),
+        "EndIf",
+    ]
+
+
 def _mic_lines(mic, stuck: str = MIC_STUCK_ON) -> list[str]:
     """Turn the guard's microphone on (its file holds "on"; "find" for the search over every
-    recording device) or off (no file), checked on the car. The inventory then copies what is
-    there. The guard reads the file each time it starts an app."""
-    mf = _quote(GUARD_MIC)
-    gone = [f"Delete({mf})", f"If (FileExists({mf}))"]
-    if mic:
-        text = "find" if mic == "find" else "on"
-        return [
-            'MkDir("\\SyncExtendedPack\\_s2am")',
-            f'WriteFile({mf}, "{text}")',
-            f'If (ReadFile({mf}) ne "{text}")',
-            *["  " + line for line in gone],
-            f'    Copy({mf}, out & "\\guard-mic.txt", TRUE)',
-            "  EndIf",
-            *_stop("copy-failed.txt", "the microphone did not write; the guard is on, and uses the file "
-                   "(copied as guard-mic.txt if it is still there) only if it holds on or find", "  "),
-            "EndIf",
-        ]
-    return [*gone, *_stop("copy-failed.txt", stuck, "  "), "EndIf"]
+    recording device) or off (no file)."""
+    return _flag_lines(GUARD_MIC, ("find" if mic == "find" else "on") if mic else None, stuck,
+                       "the microphone did not write; the guard is on, and uses the file "
+                       "(copied as guard-mic.txt if it is still there) only if it holds on or find")
+
+
+def _health_lines(health: bool, stuck: str = HEALTH_STUCK_ON) -> list[str]:
+    """Turn the guard's health log on (its file holds "on") or off (no file)."""
+    return _flag_lines(GUARD_HEALTH, "on" if health else None, stuck,
+                       "the health file did not write; the guard is on, and uses the file "
+                       "(copied as guard-health.txt if it is still there) only if it holds on")
 
 
 def _calm_lines(calm: bool, stuck: str = CALM_STUCK_ON) -> list[str]:
