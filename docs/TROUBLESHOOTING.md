@@ -118,7 +118,10 @@ That brought SYNC back every time. Last resort: engine off, lock the car, wait 1
 - **After a restart:** let SYNC start up, then insert the same stick again. It only fetches the
   logs. `stick import` then says whether SYNC restarted while the app ran: a restart within a few
   minutes of the last line. After hours, the car was simply switched off. The import also shows the
-  last lines before the restart. Any later job stick fetches the logs too.
+  last lines before the restart. Any later job stick fetches the logs too. Do not run
+  `stick import` between installing and fetching: the import switches the stick off so it does not
+  run again. If you already did, run `s2am stick prepare <stick> --job <the same job folder>`
+  before you take it back to the car.
 - **Not yet known:** whether this SYNC gives memory per program (`CeGetProcVMInfo`). The guard's
   self-test says so at the first import. Without it, only free memory is logged.
 - **Turn it off:** `--health off`, or `--off` for the whole guard.

@@ -416,7 +416,8 @@ def cmd_job(args) -> int:
                   "the car's time, the seconds since SYNC started, the processor's load, free memory, and the "
                   "memory and threads of the app, Desktop.exe, the kernel and the largest other program. It "
                   "changes nothing. After SYNC restarts by itself, let it start up, then insert the same stick "
-                  "again: it fetches the logs and changes nothing. Undo: --health off (or --off)"
+                  "again: it fetches the logs and changes nothing. Do not run stick import in between: it switches "
+                  "the stick off (prepare it again with the same --job if you did). Undo: --health off (or --off)"
                   if params["health"] else "health off: the guard stays on and writes no more health lines")
         if args.measure is not None:
             if args.off:
