@@ -85,7 +85,7 @@
  * memory of the app, of Desktop.exe, of the kernel and of the largest other program. Each
  * line is written and the file closed again, so a restart of SYNC loses at most the last
  * 30 s. The next start shows the restart: fewer seconds since SYNC started than the last
- * line, and the car's time says whether SYNC came back within a minute or the car was off
+ * line, and the car's time says whether SYNC came back within a few minutes or the car was off
  * for hours. Issue 7: SYNC restarted after about an hour of CarPlay. It reads and logs;
  * it changes nothing.
  * Without the file none of this runs.
