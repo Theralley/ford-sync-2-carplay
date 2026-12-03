@@ -14,12 +14,6 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
-<p align="center">
-  <a href="https://www.buymeacoffee.com/theralley">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48">
-  </a>
-</p>
-
 Your 2013–2016 Ford has a good 8" touchscreen and no CarPlay. Ford's answer was SYNC 3 in the
 next car. This project's answer is a Carlinkit adapter for about 40 euros, a USB stick, and a
 toolkit that installs, patches and checks everything from your Mac. No soldering, no new head
