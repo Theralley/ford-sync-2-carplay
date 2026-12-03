@@ -470,6 +470,12 @@ If this saved you the price of a new head unit, a
 [coffee](https://www.buymeacoffee.com/theralley) is a nice way to say so. A star and a report
 from your car help just as much.
 
+<p align="center">
+  <a href="https://www.buymeacoffee.com/theralley">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48">
+  </a>
+</p>
+
 ## Disclaimer
 
 Changing your SYNC 2 software is at your own risk and may affect your warranty. Do not set
