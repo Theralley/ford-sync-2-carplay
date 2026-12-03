@@ -66,6 +66,9 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 
 ## Latest news
 
+- **3 December 2026:** the microphone works fully again (car-microphone quality) after
+  reinstalling `autokit-mic-gate` and `runner-guard --mic find`. And s2am's stick commands now work on
+  **Windows** with a real stick ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)).
 - **20 November 2026, v0.1.1: much smoother CarPlay.** Ford's own screen program now waits
   for CarPlay instead of the other way round (`flash-tune`, also in the guided installer as
   "CarPlay first"). Same processor, very different feel:
@@ -201,9 +204,9 @@ run the same system, but nothing is guaranteed.
 - [ ] **A Mac** with [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Python 3.
       **Linux** is implemented and unit-tested, but not yet tried with a real stick on a Linux
       desktop or in a car ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)); what
-      it needs is in the [install guide](docs/INSTALL.md#on-linux). **Windows** is newer still:
-      implemented and unit-tested, not yet tried with a real stick or in a car
-      ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6), the
+      it needs is in the [install guide](docs/INSTALL.md#on-linux). **Windows** works with a real
+      stick (tested on Windows 11, 2026-12-03); a full install from Windows to the car is not yet
+      tried ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6), the
       [install guide](docs/INSTALL.md#on-windows) says what it needs)
 - [ ] **Your APIM serial**: 8 characters, under *Settings → General → About SYNC*
 

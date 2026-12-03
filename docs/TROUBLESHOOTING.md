@@ -101,8 +101,11 @@ That brought SYNC back every time. Last resort: engine off, lock the car, wait 1
   choppy and late. Likely causes, not confirmed: nothing removes the echo of the car's speakers
   from the microphone signal, and the processor is near 100% while CarPlay runs
   ([PERFORMANCE.md](PERFORMANCE.md)).
-- **Not needed:** `runner-guard --mic`. The log shows the driver had already connected the
-  microphone each time (the router answered "already connected"), so leave it off.
+- **Not needed at first:** `runner-guard --mic`. On 2026-11-19 the log showed the driver had
+  already connected the microphone each time (the router answered "already connected").
+- **If the microphone stops after SYNC restarted** (seen 2026-12-01): install
+  `autokit-mic-gate` again, then `runner-guard --mic find`. Together they brought it back fully
+  on 2026-12-03. Which of the two did it is not known.
 
 ### SYNC restarts by itself after about an hour of CarPlay
 - **Seen:** reported 2026-11-24 ([issue 7](https://github.com/Theralley/sync2-auto-magic/issues/7)).

@@ -43,7 +43,7 @@ In the car, open *Settings → General → About SYNC*.
 |---|---|
 | A **Carlinkit wired adapter** of the "AutoKit" type, made for Android head units | For example [this one](https://www.amazon.se/dp/B0919JS1K3). Not a "wired-to-wireless" adapter (2Air, U2W, Mini Ultra, 3.0/4.0/5.0): those only work in cars that already have CarPlay |
 | A **USB stick**, 32 GB or smaller | It will be erased if it needs formatting. FAT32, which the installer checks |
-| A **Mac** | Linux is implemented and unit-tested, but not yet tried with a real stick on a Linux desktop or in a car: see [On Linux](#on-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows likewise, newer still: see [On Windows](#on-windows) ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
+| A **Mac** | Linux is implemented and unit-tested, but not yet tried with a real stick on a Linux desktop or in a car: see [On Linux](#on-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows works with a real stick (2026-12-03), a full install from it to the car is not yet tried: see [On Windows](#on-windows) ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
 
 ### Formatting the stick (only if the installer asks)
 
@@ -81,7 +81,9 @@ terminal in the project folder; everything after that is the same as on a Mac.
 
 ### On Windows
 
-Newer than Linux, and not yet tried with a real stick or in a car
+Tested on Windows 11 with a real USB stick on 2026-12-03: `stick check`, `stick prepare` (the
+pack on the stick was byte for byte the job's) and the eject all worked. Not yet tried there:
+the guided installer, building a job (Docker), and a car run from a stick made on Windows
 ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)). Reports are welcome. You need:
 
 - Windows 10 or 11.
