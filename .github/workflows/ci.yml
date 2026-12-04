@@ -16,8 +16,15 @@ concurrency:
 
 jobs:
   unit:
-    runs-on: macos-latest  # macOS is the system tried in a car; the tests build small C helpers with clang
+    # macOS is the system tried in a car; Linux (#5) was tried with a real stick on 2026-12-04.
+    # The tests build small C helpers with the system's cc (clang on macOS, gcc on Linux).
+    name: unit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,8 +45,8 @@ jobs:
         working-directory: sync2-auto-magic
         run: python3 -m unittest discover -s tests
 
-  # Linux (#5) and Windows (#6) are new and not yet tried with a real stick. These runs show what
-  # breaks there; they may fail without failing the workflow until they are made required.
+  # Windows (#6) works with a real stick, but its test run still fails in places. This run shows
+  # what breaks there; it may fail without failing the workflow until it is made required.
   other-systems:
     name: unit (${{ matrix.os }}, new)
     runs-on: ${{ matrix.os }}
@@ -48,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
     defaults:
       run:
         shell: bash

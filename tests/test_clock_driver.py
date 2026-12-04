@@ -411,7 +411,8 @@ int WinMain(HINSTANCE,HINSTANCE,LPWSTR,int);
 int main(int argc,char **argv) {
     int result; WCHAR command[256]; size_t i;
     assert(argc>=2); mode=argv[1];
-    for(i=0;argv[argc-1][i] && i<255;i++) command[i]=(WCHAR)argv[argc-1][i]; command[i]=0;
+    for(i=0;argv[argc-1][i] && i<255;i++) command[i]=(WCHAR)argv[argc-1][i];
+    command[i]=0;
     if(argc==2) wcscpy(command,L"test-run");
     result=WinMain(NULL,NULL,command,0);
     printf("COUNTS %u %u %u %u %u %u\n",created,values,activated,deactivated,deleted,ioctls);

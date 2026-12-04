@@ -232,7 +232,8 @@ int WinMain(HINSTANCE, HINSTANCE, LPWSTR, int);
 int main(int argc, char **argv) {
     WCHAR path[1024]; size_t i; int result;
     assert(argc==3); folder=argv[1]; mode=argv[2];
-    for (i=0;argv[1][i];i++) path[i]=(WCHAR)argv[1][i]; path[i]=0;
+    for (i=0;argv[1][i];i++) path[i]=(WCHAR)argv[1][i];
+    path[i]=0;
     result=WinMain(NULL,NULL,path,0);
     assert(active_sources==0);
     for (i=0;i<(size_t)used;i++) assert(handles[i].closed);

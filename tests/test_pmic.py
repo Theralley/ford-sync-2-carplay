@@ -109,7 +109,8 @@ int WinMain(HINSTANCE, HINSTANCE, LPWSTR, int);
 int main(int argc, char **argv) {
     WCHAR path[1024]; size_t i;
     assert(argc==3); mode=argv[2];
-    for (i=0; argv[1][i]; i++) path[i]=(WCHAR)argv[1][i]; path[i]=0;
+    for (i=0; argv[1][i]; i++) path[i]=(WCHAR)argv[1][i];
+    path[i]=0;
     return WinMain(NULL,NULL,path,0);
 }
 '''
