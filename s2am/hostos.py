@@ -319,7 +319,9 @@ WINDOWS_EJECT = """$drive = (New-Object -ComObject Shell.Application).Namespace(
 if ($null -eq $drive) { [Console]::Error.WriteLine('@L@: is not listed under This PC'); exit 2 }
 $drive.InvokeVerb('Eject')
 for ($i = 0; $i -lt 30; $i++) {
-  if (-not (Test-Path -LiteralPath '@L@:\\')) { exit 0 }
+  # While Windows takes the stick away the drive is locked and Test-Path says "Access is denied";
+  # with $ErrorActionPreference = 'Stop' that ended the script as a failed eject (seen 2026-12-04).
+  try { if (-not (Test-Path -LiteralPath '@L@:\\')) { exit 0 } } catch { }
   Start-Sleep -Milliseconds 500
 }
 [Console]::Error.WriteLine('@L@: is still there after 15 seconds'); exit 1"""

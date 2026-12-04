@@ -551,6 +551,13 @@ class WindowsEject(unittest.TestCase):
         self.assertIn("ParseName('E:')", tools.calls[1])
         self.assertIn("Test-Path -LiteralPath 'E:\\'", tools.calls[1])
 
+    def test_a_locked_drive_while_windows_takes_it_away_is_not_a_failed_eject(self):
+        # 2026-12-04, Windows 11: Test-Path said "Access is denied" mid-eject and, under
+        # $ErrorActionPreference = 'Stop', ended the script although the stick did go away.
+        script = hostos.WINDOWS_EJECT
+        loop = script[script.index("for ("):]
+        self.assertIn("try { if (-not (Test-Path -LiteralPath '@L@:\\')) { exit 0 } } catch { }", loop)
+
     def test_a_drive_that_stays_is_not_called_ejected(self):
         worked, advice = hostos.eject(Path("E:\\"), "Windows", PowerShell(stays=True))
         self.assertFalse(worked)
