@@ -291,6 +291,40 @@ SyncExtPack's [installation guide](https://github.com/chr0m1ng/syncextpack/blob/
 **4. Use it.** Plug the Carlinkit adapter into the car's USB port and connect your iPhone to the
 adapter with its cable. Then press **i → Apps → AutoKit**.
 
+## On Windows or Linux
+
+Everything above works the same way; only the Python command and the stick's name change. What
+to install first is in the [install guide](docs/INSTALL.md#on-linux).
+
+| | Mac | Linux | Windows |
+|---|---|---|---|
+| Python | `python3` | `python3` | `py -3` |
+| The stick | `/Volumes/SYNC` | `/media/<you>/SYNC` or `/run/media/<you>/SYNC` | its drive letter, such as `E:\` |
+| Docker | Docker Desktop | Docker Engine (your user in the `docker` group) | Docker Desktop with WSL 2 |
+| Guided installer | `Install-SYNC2.command` | `./install-sync2.sh` | `Install-SYNC2.bat` |
+| Tried | in the car, every step | a pack built and written on Debian 13, same content as the Mac's ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)) | stick check, write and eject on Windows 11; building a pack untried ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
+
+**On Windows**, in a Command Prompt or PowerShell window in the project folder:
+
+```bat
+py -3 -m s2am stick check E:\
+py -3 -m s2am bootstrap prepare --serial YOURSERIAL --stick E:\
+py -3 -m s2am stick import E:\
+```
+
+The stick must be FAT32 on an MBR partition table: the [install guide](docs/INSTALL.md#on-windows)
+shows how to format it with *Format* or `diskpart`. Windows lets only an administrator remount a
+stick, so without administrator rights the check after writing reads the stick through Windows'
+file cache; s2am says so when that happens. Eject is Windows' own, as with *Safely Remove
+Hardware*.
+
+**On Linux**, open the stick once in the file manager so it is mounted, then:
+
+```sh
+python3 -m s2am stick check /media/$USER/SYNC
+python3 -m s2am bootstrap prepare --serial YOURSERIAL --stick /media/$USER/SYNC
+```
+
 ## How the Mac reaches SYNC 2
 
 Not with a cable to SYNC's USB port: SYNC 2's ports are host-only, and an A-to-A cable can damage
