@@ -66,8 +66,10 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 
 ## Latest news
 
-- **4 December 2026:** s2am's stick commands also work on **Linux** with a real stick
-  ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)).
+- **4 December 2026:** **Linux** is supported: on Debian 13 a pack was built in Docker, written
+  to a real stick and read back, with the same content as the Mac's
+  ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). The Linux tests are now required
+  in CI.
 - **3 December 2026:** the microphone works fully again (car-microphone quality) after
   reinstalling `autokit-mic-gate` and `runner-guard --mic find`. And s2am's stick commands now work on
   **Windows** with a real stick ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)).
@@ -203,13 +205,12 @@ run the same system, but nothing is guaranteed.
       Do **not** buy "wired-to-wireless" adapters (2Air, U2W, Mini Ultra, 3.0/4.0/5.0). They
       only work in cars that already have CarPlay.
 - [ ] **A USB stick**, 32 GB or smaller, formatted **FAT32**
-- [ ] **A Mac** with [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Python 3.
-      **Linux** works with a real stick (tested on Debian 13, 2026-12-04); a full install from
-      Linux to the car is not yet tried ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5));
-      what it needs is in the [install guide](docs/INSTALL.md#on-linux). **Windows** works with a real
-      stick (tested on Windows 11, 2026-12-03); a full install from Windows to the car is not yet
-      tried ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6), the
-      [install guide](docs/INSTALL.md#on-windows) says what it needs)
+- [ ] **A Mac, a Linux computer or a Windows PC** with Docker and Python 3. Linux is supported:
+      a pack built and written on Debian 13 had the same content as the Mac's
+      ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows is supported for the
+      stick (tested on Windows 11); building a pack there needs Docker Desktop and has not been
+      tried yet ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)). What each needs is
+      in the [install guide](docs/INSTALL.md)
 - [ ] **Your APIM serial**: 8 characters, under *Settings → General → About SYNC*
 
 ## Easiest: the guided installer
