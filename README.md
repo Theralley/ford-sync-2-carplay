@@ -70,6 +70,9 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
   to a real stick and read back, with the same content as the Mac's
   ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). The Linux tests are now required
   in CI.
+- **4 December 2026:** **Windows** is supported too: on Windows 11 the guided installer built a
+  pack in Docker Desktop, wrote it, ejected the stick and read the report back
+  ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)).
 - **3 December 2026:** the microphone works fully again (car-microphone quality) after
   reinstalling `autokit-mic-gate` and `runner-guard --mic find`. And s2am's stick commands now work on
   **Windows** with a real stick ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)).
@@ -207,9 +210,9 @@ run the same system, but nothing is guaranteed.
 - [ ] **A USB stick**, 32 GB or smaller, formatted **FAT32**
 - [ ] **A Mac, a Linux computer or a Windows PC** with Docker and Python 3. Linux is supported:
       a pack built and written on Debian 13 had the same content as the Mac's
-      ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows is supported for the
-      stick (tested on Windows 11); building a pack there needs Docker Desktop and has not been
-      tried yet ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)). What each needs is
+      ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows is supported too:
+      on Windows 11 a pack was built in Docker Desktop and written to a stick
+      ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)). What each needs is
       in the [install guide](docs/INSTALL.md)
 - [ ] **Your APIM serial**: 8 characters, under *Settings → General → About SYNC*
 
@@ -242,8 +245,8 @@ a Mac, on Linux and on Windows.
 
 Tried so far: on a Mac, every step in the car. On Linux (Debian 13, 2026-12-04) a whole trip
 through the installer: it downloaded SyncExtPack, found the stick, built and wrote a job, ejected
-the stick and read the car's report back (a stand-in for the car ran the job). On Windows the
-stick steps work; the installer itself has not been run there yet
+the stick and read the car's report back (a stand-in for the car ran the job). On Windows 11 with
+Docker Desktop (2026-12-04) the same whole trip passed, `Install-SYNC2.bat` to report
 ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)).
 
 The installer offers:
@@ -319,7 +322,7 @@ to install first is in the [install guide](docs/INSTALL.md#on-linux).
 | The stick | `/Volumes/SYNC` | `/media/<you>/SYNC` or `/run/media/<you>/SYNC` | its drive letter, such as `E:\` |
 | Docker | Docker Desktop | Docker Engine (your user in the `docker` group) | Docker Desktop with WSL 2 |
 | Guided installer | `Install-SYNC2.command` | `./install-sync2.sh` | `Install-SYNC2.bat` |
-| Tried | in the car, every step | a pack built and written on Debian 13, same content as the Mac's ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)) | stick check, write and eject on Windows 11; building a pack untried ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
+| Tried | in the car, every step | a pack built and written on Debian 13, same content as the Mac's ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)) | a pack built in Docker Desktop and written on Windows 11, and the guided installer's whole trip ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)) |
 
 **On Windows**, in a Command Prompt or PowerShell window in the project folder:
 

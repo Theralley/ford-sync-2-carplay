@@ -45,7 +45,7 @@ två för installationen, ett för varje förbättring).
 |---|---|
 | En **Carlinkit-adapter med sladd** av typen "AutoKit", gjord för Android-bilstereor | Till exempel [den här](https://www.amazon.se/dp/B0919JS1K3). Inte en adapter som gör sladdbunden CarPlay trådlös (2Air, U2W, Mini Ultra, 3.0/4.0/5.0): de fungerar bara i bilar som redan har CarPlay |
 | Ett **USB-minne** på högst 32 GB | Det raderas om det behöver formateras. Det ska vara FAT32, vilket installationsprogrammet kontrollerar |
-| En **Mac**, en **Linux**-dator eller en **Windows**-dator | Mac: provat i bilen. Linux: fungerar, se [På Linux](#på-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: stickan fungerar, att bygga paketet där är inte provat, se [På Windows](#på-windows) ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
+| En **Mac**, en **Linux**-dator eller en **Windows**-dator | Mac: provat i bilen. Linux: fungerar, se [På Linux](#på-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: fungerar, se [På Windows](#på-windows) ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)) |
 
 ### Formatera stickan (bara om installationsprogrammet ber om det)
 
@@ -93,10 +93,12 @@ installationsprogrammet med `./install-sync2.sh` i en terminal i projektmappen; 
 
 ### På Windows
 
-Provat på Windows 11 med en riktig USB-sticka 2026-12-03: `stick check`, `stick prepare`
-(paketet på stickan var byte för byte jobbets) och utmatningen fungerade. Ännu inte provat där:
-den guidade installationen och att bygga ett jobb (Docker)
-([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)). Rapporter är välkomna. Du behöver:
+Provat på Windows 11 2026-12-03 och 2026-12-04. Med en riktig USB-sticka fungerade `stick check`,
+`stick prepare` (paketet på stickan var byte för byte jobbets) och utmatningen. Med Docker Desktop
+(WSL 2) gjorde den guidade installationen (`Install-SYNC2.bat`) sedan en hel tur: hämtade
+SyncExtPack, hittade stickan, byggde ett jobb i Docker, skrev det, matade ut stickan och läste
+tillbaka rapporten efter att en ersättare för bilen kört jobbet
+([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)). Rapporter är välkomna. Du behöver:
 
 - Windows 10 eller 11.
 - [Python](https://www.python.org/downloads/) 3.9 eller nyare. Kryssa i **Add python.exe to

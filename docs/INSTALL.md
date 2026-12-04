@@ -43,7 +43,7 @@ In the car, open *Settings → General → About SYNC*.
 |---|---|
 | A **Carlinkit wired adapter** of the "AutoKit" type, made for Android head units | For example [this one](https://www.amazon.se/dp/B0919JS1K3). Not a "wired-to-wireless" adapter (2Air, U2W, Mini Ultra, 3.0/4.0/5.0): those only work in cars that already have CarPlay |
 | A **USB stick**, 32 GB or smaller | It will be erased if it needs formatting. FAT32, which the installer checks |
-| A **Mac**, a **Linux** computer or a **Windows** PC | Mac: tried in the car. Linux: supported, see [On Linux](#on-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: the stick works, building a pack there is untried, see [On Windows](#on-windows) ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
+| A **Mac**, a **Linux** computer or a **Windows** PC | Mac: tried in the car. Linux: supported, see [On Linux](#on-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: supported, see [On Windows](#on-windows) ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)) |
 
 ### Formatting the stick (only if the installer asks)
 
@@ -89,10 +89,12 @@ terminal in the project folder; everything after that is the same as on a Mac.
 
 ### On Windows
 
-Tested on Windows 11 with a real USB stick on 2026-12-03: `stick check`, `stick prepare` (the
-pack on the stick was byte for byte the job's) and the eject all worked. Not yet tried there:
-the guided installer, building a job (Docker), and a car run from a stick made on Windows
-([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)). Reports are welcome. You need:
+Tested on Windows 11 on 2026-12-03 and 2026-12-04. With a real USB stick: `stick check`, `stick
+prepare` (the pack on the stick was byte for byte the job's) and the eject all worked. With
+Docker Desktop (WSL 2) the guided installer (`Install-SYNC2.bat`) then did a whole trip: it
+downloaded SyncExtPack, found the stick, built a job in Docker, wrote it, ejected the stick and
+read the report back after a stand-in for the car had run it
+([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)). Reports are welcome. You need:
 
 - Windows 10 or 11.
 - [Python](https://www.python.org/downloads/) 3.9 or newer. In its installer, tick **Add
