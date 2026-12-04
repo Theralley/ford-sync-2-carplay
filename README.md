@@ -10,7 +10,7 @@
   <img alt="Tested in a real car" src="https://img.shields.io/badge/tested%20in-2016%20Mondeo%20Mk5-2ea44f?style=flat-square">
   <img alt="SYNC 2 software 3.08 and 3.10" src="https://img.shields.io/badge/SYNC%202-3.08%20%7C%203.10-1f6feb?style=flat-square">
   <img alt="Runs on macOS, Linux and Windows" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=flat-square">
-  <a href="https://github.com/Theralley/sync2-auto-magic/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Theralley/sync2-auto-magic?include_prereleases&style=flat-square"></a>
+  <a href="https://github.com/Theralley/sync2-auto-magic/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Theralley/sync2-auto-magic?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
