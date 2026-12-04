@@ -66,6 +66,8 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 
 ## Latest news
 
+- **4 December 2026:** s2am's stick commands also work on **Linux** with a real stick
+  ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)).
 - **3 December 2026:** the microphone works fully again (car-microphone quality) after
   reinstalling `autokit-mic-gate` and `runner-guard --mic find`. And s2am's stick commands now work on
   **Windows** with a real stick ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)).
@@ -202,9 +204,9 @@ run the same system, but nothing is guaranteed.
       only work in cars that already have CarPlay.
 - [ ] **A USB stick**, 32 GB or smaller, formatted **FAT32**
 - [ ] **A Mac** with [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Python 3.
-      **Linux** is implemented and unit-tested, but not yet tried with a real stick on a Linux
-      desktop or in a car ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)); what
-      it needs is in the [install guide](docs/INSTALL.md#on-linux). **Windows** works with a real
+      **Linux** works with a real stick (tested on Debian 13, 2026-12-04); a full install from
+      Linux to the car is not yet tried ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5));
+      what it needs is in the [install guide](docs/INSTALL.md#on-linux). **Windows** works with a real
       stick (tested on Windows 11, 2026-12-03); a full install from Windows to the car is not yet
       tried ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6), the
       [install guide](docs/INSTALL.md#on-windows) says what it needs)
