@@ -9,15 +9,15 @@
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-orange?style=flat-square">
   <img alt="Tested in a real car" src="https://img.shields.io/badge/tested%20in-2016%20Mondeo%20Mk5-2ea44f?style=flat-square">
   <img alt="SYNC 2 software 3.08 and 3.10" src="https://img.shields.io/badge/SYNC%202-3.08%20%7C%203.10-1f6feb?style=flat-square">
-  <img alt="Runs on macOS" src="https://img.shields.io/badge/runs%20on-macOS-lightgrey?style=flat-square">
+  <img alt="Runs on macOS, Linux and Windows" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=flat-square">
   <a href="https://github.com/Theralley/sync2-auto-magic/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Theralley/sync2-auto-magic?include_prereleases&style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
 Your 2013–2016 Ford has a good 8" touchscreen and no CarPlay. Ford's answer was SYNC 3 in the
 next car. This project's answer is a Carlinkit adapter for about 40 euros, a USB stick, and a
-toolkit that installs, patches and checks everything from your Mac. No soldering, no new head
-unit, and the firmware is never touched.
+toolkit that installs, patches and checks everything from your Mac, Linux or Windows computer.
+No soldering, no new head unit, and the firmware is never touched.
 
 ## What it does today
 
@@ -90,7 +90,7 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 ## Tested and working
 
 Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**, on
-**30 October to 20 November 2026**. Details in [docs/P1-TESTLOG.md](docs/P1-TESTLOG.md) and the
+**30 October to 3 December 2026**. Details in [docs/P1-TESTLOG.md](docs/P1-TESTLOG.md) and the
 [latest development update](docs/PROGRESS-2026-11-16.md).
 
 | What | Result in the car |
