@@ -59,14 +59,16 @@ Everything on the stick is deleted. Check twice that you picked the stick and no
 
 ### On Linux
 
-Tested on Debian 13 with Docker and a real USB stick on 2026-12-04, the stick mounted by udisks2
-as a desktop does: a job built from scratch (`s2am job runner-guard`), `stick check`, `stick
-prepare` (read back identical after a remount) and the eject all worked. The pack has the same
-content as one built on a Mac: unpacked, the files are identical. Its bytes differ, because
-SyncExtPack's `crypto_pack` stores files in the order the file system lists them. Not tried
-there: a desktop's own automount and the guided installer. A car run from a Linux-written stick
-is expected to work, since the car only reads the pack
-([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Reports are welcome. You need:
+Tested on Debian 13 with Docker on 2026-12-04, the stick mounted by udisks2 as a desktop does.
+With a real USB stick: a job built from scratch (`s2am job runner-guard`), `stick check`, `stick
+prepare` (read back identical after a remount) and the eject all worked. The guided installer
+(`./install-sync2.sh`) then did a whole trip on its own: it downloaded SyncExtPack, found the
+stick, built and wrote a job, ejected the stick and read the report back after a stand-in for
+the car had run it. The pack has the same content as one built on a Mac: unpacked, the files are
+identical. Its bytes differ, because SyncExtPack's `crypto_pack` stores files in the order the
+file system lists them. A car run from a Linux-written stick is expected to work, since the car
+only reads the pack ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Not tried: a
+desktop's own automount. Reports are welcome. You need:
 
 - A desktop that mounts USB sticks by itself under `/media/<you>/` or `/run/media/<you>/`
   (GNOME, KDE, Xfce and most others do).

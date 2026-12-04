@@ -219,15 +219,32 @@ run the same system, but nothing is guaranteed.
 [in Swedish](docs/INSTALL.sv.md)). It goes from an unopened adapter to CarPlay on the screen,
 in plain words, with no Terminal needed.
 
-No terminal experience needed. It asks plain questions, checks your Mac and USB stick, builds
-everything, and tells you exactly what to do in the car, one trip at a time.
+No terminal experience needed. It asks plain questions, checks your computer and USB stick,
+builds everything, and tells you exactly what to do in the car, one trip at a time. It runs on
+a Mac, on Linux and on Windows.
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it.
+1. Install Docker and start it: [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+   on a Mac or Windows, [Docker Engine](https://docs.docker.com/engine/install/) on Linux (add
+   yourself to the `docker` group). Windows and Linux also need Python 3.9 or newer.
 2. Download this project: the green **Code** button → **Download ZIP**, then unzip it, or
    use `git clone https://github.com/Theralley/sync2-auto-magic`.
-3. Plug in a USB stick (32 GB or less).
-4. Open the folder and **double-click `Install-SYNC2.command`**. If macOS blocks it, right-click
-   it and choose *Open*. Or run `python3 -m s2am wizard` in Terminal.
+3. Plug in a USB stick (32 GB or less). On Linux, open it once in the file manager so it is
+   mounted.
+4. Open the folder and start the installer:
+   - **Mac:** double-click **`Install-SYNC2.command`**. If macOS blocks it, right-click it and
+     choose *Open*.
+   - **Windows:** double-click **`Install-SYNC2.bat`**. If Windows says it protected your PC,
+     choose *More info*, then *Run anyway*.
+   - **Linux:** run **`./install-sync2.sh`** in a terminal, or double-click it and choose *Run
+     in Terminal*. It tells you if Docker, `lsblk`, `findmnt` or `udisksctl` is missing.
+
+   Or run `python3 -m s2am wizard` (`py -3 -m s2am wizard` on Windows).
+
+Tried so far: on a Mac, every step in the car. On Linux (Debian 13, 2026-12-04) a whole trip
+through the installer: it downloaded SyncExtPack, found the stick, built and wrote a job, ejected
+the stick and read the car's report back (a stand-in for the car ran the job). On Windows the
+stick steps work; the installer itself has not been run there yet
+([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)).
 
 The installer offers:
 

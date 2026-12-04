@@ -45,7 +45,7 @@ två för installationen, ett för varje förbättring).
 |---|---|
 | En **Carlinkit-adapter med sladd** av typen "AutoKit", gjord för Android-bilstereor | Till exempel [den här](https://www.amazon.se/dp/B0919JS1K3). Inte en adapter som gör sladdbunden CarPlay trådlös (2Air, U2W, Mini Ultra, 3.0/4.0/5.0): de fungerar bara i bilar som redan har CarPlay |
 | Ett **USB-minne** på högst 32 GB | Det raderas om det behöver formateras. Det ska vara FAT32, vilket installationsprogrammet kontrollerar |
-| En **Mac** | Linux är byggt och enhetstestat, men ännu inte provat med en riktig sticka på en Linuxdator eller i en bil: se [På Linux](#på-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows likaså, ännu nyare: se [På Windows](#på-windows) ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
+| En **Mac**, en **Linux**-dator eller en **Windows**-dator | Mac: provat i bilen. Linux: fungerar, se [På Linux](#på-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: stickan fungerar, att bygga paketet där är inte provat, se [På Windows](#på-windows) ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)) |
 
 ### Formatera stickan (bara om installationsprogrammet ber om det)
 
@@ -63,7 +63,12 @@ skiva.
 
 ### På Linux
 
-Nytt och ännu inte provat med en riktig sticka eller i en bil
+Provat på Debian 13 med Docker 2026-12-04. Med en riktig USB-sticka fungerade bygget av ett jobb,
+`stick check`, `stick prepare` (läst tillbaka identiskt efter ommontering) och utmatningen. Den
+guidade installationen (`./install-sync2.sh`) gjorde sedan en hel tur själv: hämtade SyncExtPack,
+hittade stickan, byggde och skrev ett jobb, matade ut stickan och läste tillbaka rapporten efter
+att en ersättare för bilen kört jobbet. Paketet har samma innehåll som ett byggt på en Mac. En
+sticka skriven på Linux väntas fungera i bilen, eftersom bilen bara läser paketet
 ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Rapporter är välkomna. Du behöver:
 
 - Ett skrivbord som monterar USB-minnen av sig självt under `/media/<du>/` eller
@@ -88,7 +93,9 @@ installationsprogrammet med `./install-sync2.sh` i en terminal i projektmappen; 
 
 ### På Windows
 
-Nyare än Linux, och ännu inte provat med en riktig sticka eller i en bil
+Provat på Windows 11 med en riktig USB-sticka 2026-12-03: `stick check`, `stick prepare`
+(paketet på stickan var byte för byte jobbets) och utmatningen fungerade. Ännu inte provat där:
+den guidade installationen och att bygga ett jobb (Docker)
 ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)). Rapporter är välkomna. Du behöver:
 
 - Windows 10 eller 11.
