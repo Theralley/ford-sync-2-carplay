@@ -43,7 +43,7 @@ In the car, open *Settings → General → About SYNC*.
 |---|---|
 | A **Carlinkit wired adapter** of the "AutoKit" type, made for Android head units | For example [this one](https://www.amazon.se/dp/B0919JS1K3). Not a "wired-to-wireless" adapter (2Air, U2W, Mini Ultra, 3.0/4.0/5.0): those only work in cars that already have CarPlay |
 | A **USB stick**, 32 GB or smaller | It will be erased if it needs formatting. FAT32, which the installer checks |
-| A **Mac**, a **Linux** computer or a **Windows** PC | Mac: tried in the car. Linux: supported, see [On Linux](#on-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: supported, see [On Windows](#on-windows) ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)) |
+| A **Mac**, a **Linux** computer or a **Windows** PC | Mac: tried in the car. Linux: supported, see [On Linux](#on-linux) ([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)). Windows: supported, see [On Windows](#on-windows) ([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)) |
 
 ### Formatting the stick (only if the installer asks)
 
@@ -67,7 +67,7 @@ stick, built and wrote a job, ejected the stick and read the report back after a
 the car had run it. The pack has the same content as one built on a Mac: unpacked, the files are
 identical. Its bytes differ, because SyncExtPack's `crypto_pack` stores files in the order the
 file system lists them. A car run from a Linux-written stick is expected to work, since the car
-only reads the pack ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Not tried: a
+only reads the pack ([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)). Not tried: a
 desktop's own automount. Reports are welcome. You need:
 
 - A desktop that mounts USB sticks by itself under `/media/<you>/` or `/run/media/<you>/`
@@ -94,7 +94,7 @@ prepare` (the pack on the stick was byte for byte the job's) and the eject all w
 Docker Desktop (WSL 2) the guided installer (`Install-SYNC2.bat`) then did a whole trip: it
 downloaded SyncExtPack, found the stick, built a job in Docker, wrote it, ejected the stick and
 read the report back after a stand-in for the car had run it
-([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)). Reports are welcome. You need:
+([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)). Reports are welcome. You need:
 
 - Windows 10 or 11.
 - [Python](https://www.python.org/downloads/) 3.9 or newer. In its installer, tick **Add
@@ -125,7 +125,7 @@ stick is its drive letter, such as `E:\`, where they say `/Volumes/SYNC`.
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. Wait
    until it says it is running. It builds the install pack in a sealed box, so third-party
    tools never run directly on your Mac.
-2. Download this project: on the [project page](https://github.com/Theralley/sync2-auto-magic)
+2. Download this project: on the [project page](https://github.com/Theralley/ford-sync-2-carplay)
    press the green **Code** button, then **Download ZIP**, and unzip it.
 3. Plug in the USB stick.
 
@@ -243,5 +243,5 @@ parking sensors' pop-up does not show while AutoKit is open, so leave AutoKit be
 reverse. The current state of all of this is in the [README](../README.md).
 
 If you get it working, or stuck, please
-[open an issue](https://github.com/Theralley/sync2-auto-magic/issues) with your model, year and
+[open an issue](https://github.com/Theralley/ford-sync-2-carplay/issues) with your model, year and
 SYNC version. Reports from other cars are what this project needs most.

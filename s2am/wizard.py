@@ -524,7 +524,7 @@ class Wizard:
     # ---- the main loop ---------------------------------------------------------------------
 
     def main(self) -> int:
-        self.say("sync2-auto-magic: CarPlay and Android Auto for Ford SYNC 2")
+        self.say("Ford SYNC 2 CarPlay (s2am): CarPlay and Android Auto for Ford SYNC 2")
         self.say("Answer the questions; type q at any time to stop. Nothing changes in the car "
                  "until you insert a stick there.\n")
         try:
@@ -550,7 +550,7 @@ class Wizard:
         except Exception as error:  # a normal user should get a sentence, not a traceback
             self.say(f"\nSomething went wrong: {error}")
             self.say("Nothing changes in the car unless a stick goes in. Run it again, or report "
-                     "this at https://github.com/Theralley/sync2-auto-magic/issues")
+                     "this at https://github.com/Theralley/ford-sync-2-carplay/issues")
             return 1
 
 

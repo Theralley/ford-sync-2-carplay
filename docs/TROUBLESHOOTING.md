@@ -122,7 +122,7 @@ That brought SYNC back every time. Last resort: engine off, lock the car, wait 1
   on 2026-12-03. Which of the two did it is not known.
 
 ### SYNC restarts by itself after about an hour of CarPlay
-- **Seen:** reported 2026-11-24 ([issue 7](https://github.com/Theralley/sync2-auto-magic/issues/7)).
+- **Seen:** reported 2026-11-24 ([issue 7](https://github.com/Theralley/ford-sync-2-carplay/issues/7)).
   After about an hour in CarPlay, SYNC crashed completely and started again by itself.
 - **Cause:** not known. Suspects, none checked: memory that slowly runs out, SYNC's own watchdog
   after a long time at full processor load, and heat.
@@ -348,5 +348,5 @@ That brought SYNC back every time. Last resort: engine off, lock the car, wait 1
 2. Keep the stick as it is and run `s2am stick import /Volumes/STICK`, then
    `s2am report --serial S` and `s2am status --serial S`.
 3. Note your SYNC version (*Settings → General → About SYNC*) but **not** your serial or VIN.
-4. [Open an issue](https://github.com/Theralley/sync2-auto-magic/issues) with the symptom
+4. [Open an issue](https://github.com/Theralley/ford-sync-2-carplay/issues) with the symptom
    wording from this page, so the next person can find it.

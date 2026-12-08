@@ -1,8 +1,8 @@
-<h1 align="center">sync2-auto-magic</h1>
+<h1 align="center">Ford SYNC 2 CarPlay</h1>
 
 <p align="center">
-  <b>Apple CarPlay on the Ford that never got it.</b><br>
-  One USB adapter, one USB stick and free software, on the factory 8" SYNC 2 / MyFord Touch screen.
+  <b>Wired and wireless Apple CarPlay on Ford SYNC 2, installed from one USB stick.</b><br>
+  One Carlinkit adapter, one USB stick and free software, on the factory 8" SYNC 2 / MyFord Touch screen.
 </p>
 
 <p align="center">
@@ -10,14 +10,16 @@
   <img alt="Tested in a real car" src="https://img.shields.io/badge/tested%20in-2016%20Mondeo%20Mk5-2ea44f?style=flat-square">
   <img alt="SYNC 2 software 3.08 and 3.10" src="https://img.shields.io/badge/SYNC%202-3.08%20%7C%203.10-1f6feb?style=flat-square">
   <img alt="Runs on macOS, Linux and Windows" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=flat-square">
-  <a href="https://github.com/Theralley/sync2-auto-magic/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Theralley/sync2-auto-magic?style=flat-square"></a>
+  <a href="https://github.com/Theralley/ford-sync-2-carplay/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Theralley/ford-sync-2-carplay?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
-Your 2013–2016 Ford has a good 8" touchscreen and no CarPlay. Ford's answer was SYNC 3 in the
-next car. This project's answer is a Carlinkit adapter for about 40 euros, a USB stick, and a
-toolkit that installs, patches and checks everything from your Mac, Linux or Windows computer.
-No soldering, no new head unit, and the firmware is never touched.
+Your 2013–2016 Ford Focus, Mondeo, Kuga, C-Max, S-Max or Galaxy has a good 8" SYNC 2
+touchscreen and no CarPlay. Ford's answer was SYNC 3 in the next car. This project's answer is a
+Carlinkit adapter for about 40 euros, a USB stick, and a toolkit, `s2am`, that installs, patches
+and checks everything from your Mac, Linux or Windows computer. No soldering, no new head unit,
+no module behind the screen, and the firmware is never touched. (The project was called
+*sync2-auto-magic* until 8 December 2026; old links still work.)
 
 ## What it does today
 
@@ -61,7 +63,7 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 - [**Buy me a coffee**](https://www.buymeacoffee.com/theralley). It goes to adapters, USB sticks
   and test hardware.
 - **Star the repository**, so other SYNC 2 owners find it.
-- **Tell us about your car** in an [issue](https://github.com/Theralley/sync2-auto-magic/issues):
+- **Tell us about your car** in an [issue](https://github.com/Theralley/ford-sync-2-carplay/issues):
   model, year, SYNC version, and what worked.
 
 ## Latest news
@@ -72,14 +74,14 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
   [docs/WIRELESS.md](docs/WIRELESS.md).
 - **4 December 2026:** **Linux** is supported: on Debian 13 a pack was built in Docker, written
   to a real stick and read back, with the same content as the Mac's
-  ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). The Linux tests are now required
+  ([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)). The Linux tests are now required
   in CI.
 - **4 December 2026:** **Windows** is supported too: on Windows 11 the guided installer built a
   pack in Docker Desktop, wrote it, ejected the stick and read the report back
-  ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)).
+  ([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)).
 - **3 December 2026:** the microphone works fully again (car-microphone quality) after
   reinstalling `autokit-mic-gate` and `runner-guard --mic find`. And s2am's stick commands now work on
-  **Windows** with a real stick ([#6](https://github.com/Theralley/sync2-auto-magic/issues/6)).
+  **Windows** with a real stick ([#6](https://github.com/Theralley/ford-sync-2-carplay/issues/6)).
 - **20 November 2026, v0.1.1: much smoother CarPlay.** Ford's own screen program now waits
   for CarPlay instead of the other way round (`flash-tune`, also in the guided installer as
   "CarPlay first"). Same processor, very different feel:
@@ -146,7 +148,7 @@ Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**,
   SYNC, and wait a few seconds after Exit before inserting a stick
   ([P1-TESTLOG.md](docs/P1-TESTLOG.md), 2026-11-15).
 - **SYNC restarted by itself after about an hour of CarPlay** (reported 2026-11-24,
-  [issue 7](https://github.com/Theralley/sync2-auto-magic/issues/7)). Cause not known yet. The
+  [issue 7](https://github.com/Theralley/ford-sync-2-carplay/issues/7)). Cause not known yet. The
   runner guard's health log (`runner-guard --health on`) records load and memory. It caught one
   restart, on 2026-12-01: memory had not run out, and CarPlay was not running at the time
   ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)).
@@ -173,6 +175,33 @@ Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**,
 Typical cars include the Focus, Mondeo, Kuga, C-Max and S-Max/Galaxy (2013–2016), plus North American
 models with MyFord Touch. The developer's car is a **2016 Ford Mondeo Mk5**. Other SYNC 2 cars
 run the same system, but nothing is guaranteed.
+
+## Common questions
+
+**Can I get Apple CarPlay on Ford SYNC 2 without upgrading to SYNC 3?**
+Yes. CarPlay runs on SYNC 2's own screen through a Carlinkit adapter in the car's USB port. The
+other routes are a SYNC 3 retrofit (a new module, often with a new screen and wiring) or an
+interface module mounted behind the screen. This one needs a USB stick and software.
+
+**Does wireless CarPlay work on SYNC 2?**
+Yes, with a Carlinkit CCPA adapter (tested December 2026). In wireless mode the music cuts out
+for about a second now and then; over a cable to the same adapter it does not:
+[docs/WIRELESS.md](docs/WIRELESS.md).
+
+**Do I have to take the dashboard apart?**
+No. The adapter goes in the USB port, and the install comes from a USB stick in the same port.
+No soldering, and the firmware is never touched.
+
+**Is CarPlay smooth on SYNC 2?**
+It works, but it is not fast: SYNC 2's 600 MHz processor decodes CarPlay's video in software.
+"CarPlay first" (`flash-tune`) makes it much smoother:
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+**Does Android Auto work?**
+The same adapter supports it, but it has not been tried on SYNC 2 yet.
+
+**What does it cost?**
+The adapter, about 40 euros, and a USB stick. The software is free (MIT license).
 
 ## What you get
 
@@ -221,9 +250,9 @@ run the same system, but nothing is guaranteed.
 - [ ] **A USB stick**, 32 GB or smaller, formatted **FAT32**
 - [ ] **A Mac, a Linux computer or a Windows PC** with Docker and Python 3. Linux is supported:
       a pack built and written on Debian 13 had the same content as the Mac's
-      ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows is supported too:
+      ([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)). Windows is supported too:
       on Windows 11 a pack was built in Docker Desktop and written to a stick
-      ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)). What each needs is
+      ([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)). What each needs is
       in the [install guide](docs/INSTALL.md)
 - [ ] **Your APIM serial**: 8 characters, under *Settings → General → About SYNC*
 
@@ -241,7 +270,7 @@ a Mac, on Linux and on Windows.
    on a Mac or Windows, [Docker Engine](https://docs.docker.com/engine/install/) on Linux (add
    yourself to the `docker` group). Windows and Linux also need Python 3.9 or newer.
 2. Download this project: the green **Code** button → **Download ZIP**, then unzip it, or
-   use `git clone https://github.com/Theralley/sync2-auto-magic`.
+   use `git clone https://github.com/Theralley/ford-sync-2-carplay`.
 3. Plug in a USB stick (32 GB or less). On Linux, open it once in the file manager so it is
    mounted.
 4. Open the folder and start the installer:
@@ -258,7 +287,7 @@ Tried so far: on a Mac, every step in the car. On Linux (Debian 13, 2026-12-04) 
 through the installer: it downloaded SyncExtPack, found the stick, built and wrote a job, ejected
 the stick and read the car's report back (a stand-in for the car ran the job). On Windows 11 with
 Docker Desktop (2026-12-04) the same whole trip passed, `Install-SYNC2.bat` to report
-([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)).
+([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)).
 
 The installer offers:
 
@@ -279,9 +308,9 @@ prompt to stop; nothing is lost.
 **1. Get the code.** Both folders must sit next to each other.
 
 ```sh
-git clone https://github.com/Theralley/sync2-auto-magic
+git clone https://github.com/Theralley/ford-sync-2-carplay
 git clone https://github.com/chr0m1ng/syncextpack
-cd sync2-auto-magic
+cd ford-sync-2-carplay
 ```
 
 **2. Check the stick and put the install pack on it.** Start Docker Desktop first.
@@ -334,7 +363,7 @@ to install first is in the [install guide](docs/INSTALL.md#on-linux).
 | The stick | `/Volumes/SYNC` | `/media/<you>/SYNC` or `/run/media/<you>/SYNC` | its drive letter, such as `E:\` |
 | Docker | Docker Desktop | Docker Engine (your user in the `docker` group) | Docker Desktop with WSL 2 |
 | Guided installer | `Install-SYNC2.command` | `./install-sync2.sh` | `Install-SYNC2.bat` |
-| Tried | in the car, every step | a pack built and written on Debian 13, same content as the Mac's ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)) | a pack built in Docker Desktop and written on Windows 11, and the guided installer's whole trip ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)) |
+| Tried | in the car, every step | a pack built and written on Debian 13, same content as the Mac's ([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)) | a pack built in Docker Desktop and written on Windows 11, and the guided installer's whole trip ([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)) |
 
 **On Windows**, in a Command Prompt or PowerShell window in the project folder:
 
@@ -475,7 +504,7 @@ Search **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** for the exact word
 | **Touchscreen frozen** after closing AutoKit | Install the runner guard (`s2am job runner-guard`); it fixes this, verified in the car. To recover now: switch the car off and open and close the driver's door. The soft reset (**power/volume knob + Seek-Up** ⏭, about 10 s) worked once but not after this freeze. Nothing is uninstalled either way. |
 | **Nothing happens** when a stick goes in right after starting the car or restarting SYNC | SYNC was not ready. Pull the stick out, wait until SYNC has finished starting, and insert it again. |
 | **A job stick shows a MortScript error** | Take a photo of it, tap OK and import the stick. `s2am` checks every script against the car's MortScript rules before it builds a stick ([docs/MORTSCRIPT.md](docs/MORTSCRIPT.md)). |
-| **CarPlay shows but there is no sound** | That is exactly what this project is testing. Please [open an issue](https://github.com/Theralley/sync2-auto-magic/issues) and include your SYNC version. |
+| **CarPlay shows but there is no sound** | That is exactly what this project is testing. Please [open an issue](https://github.com/Theralley/ford-sync-2-carplay/issues) and include your SYNC version. |
 | **Undo the sound fix** | Open Total Commander (it is in *Apps*) and go to `\SyncExtendedPack\Apps\Media\AutoKit\`. Rename the `*.orig` files back to their original names. |
 | **Remove everything** | Reinstall SYNC software 3.10 or 3.08 with the [firmware guide](https://github.com/chr0m1ng/syncextpack/blob/main/FIRMWARE_INSTALLATION.md). |
 

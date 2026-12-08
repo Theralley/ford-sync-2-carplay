@@ -45,7 +45,7 @@ två för installationen, ett för varje förbättring).
 |---|---|
 | En **Carlinkit-adapter med sladd** av typen "AutoKit", gjord för Android-bilstereor | Till exempel [den här](https://www.amazon.se/dp/B0919JS1K3). Inte en adapter som gör sladdbunden CarPlay trådlös (2Air, U2W, Mini Ultra, 3.0/4.0/5.0): de fungerar bara i bilar som redan har CarPlay |
 | Ett **USB-minne** på högst 32 GB | Det raderas om det behöver formateras. Det ska vara FAT32, vilket installationsprogrammet kontrollerar |
-| En **Mac**, en **Linux**-dator eller en **Windows**-dator | Mac: provat i bilen. Linux: fungerar, se [På Linux](#på-linux) ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Windows: fungerar, se [På Windows](#på-windows) ([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)) |
+| En **Mac**, en **Linux**-dator eller en **Windows**-dator | Mac: provat i bilen. Linux: fungerar, se [På Linux](#på-linux) ([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)). Windows: fungerar, se [På Windows](#på-windows) ([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)) |
 
 ### Formatera stickan (bara om installationsprogrammet ber om det)
 
@@ -69,7 +69,7 @@ guidade installationen (`./install-sync2.sh`) gjorde sedan en hel tur själv: h�
 hittade stickan, byggde och skrev ett jobb, matade ut stickan och läste tillbaka rapporten efter
 att en ersättare för bilen kört jobbet. Paketet har samma innehåll som ett byggt på en Mac. En
 sticka skriven på Linux väntas fungera i bilen, eftersom bilen bara läser paketet
-([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). Rapporter är välkomna. Du behöver:
+([#5](https://github.com/Theralley/ford-sync-2-carplay/issues/5)). Rapporter är välkomna. Du behöver:
 
 - Ett skrivbord som monterar USB-minnen av sig självt under `/media/<du>/` eller
   `/run/media/<du>/` (GNOME, KDE, Xfce och de flesta andra gör det).
@@ -98,7 +98,7 @@ Provat på Windows 11 2026-12-03 och 2026-12-04. Med en riktig USB-sticka funger
 (WSL 2) gjorde den guidade installationen (`Install-SYNC2.bat`) sedan en hel tur: hämtade
 SyncExtPack, hittade stickan, byggde ett jobb i Docker, skrev det, matade ut stickan och läste
 tillbaka rapporten efter att en ersättare för bilen kört jobbet
-([#1](https://github.com/Theralley/sync2-auto-magic/issues/1)). Rapporter är välkomna. Du behöver:
+([#1](https://github.com/Theralley/ford-sync-2-carplay/issues/1)). Rapporter är välkomna. Du behöver:
 
 - Windows 10 eller 11.
 - [Python](https://www.python.org/downloads/) 3.9 eller nyare. Kryssa i **Add python.exe to
@@ -131,7 +131,7 @@ stickan är dess enhetsbokstav, till exempel `E:\`, där det står `/Volumes/SYN
    Vänta tills det säger att det är igång. Det bygger installationspaketet i en avskild låda,
    så att verktyg från andra aldrig körs direkt på din Mac.
 2. Ladda ner projektet: tryck på den gröna knappen **Code** på
-   [projektsidan](https://github.com/Theralley/sync2-auto-magic), välj **Download ZIP** och
+   [projektsidan](https://github.com/Theralley/ford-sync-2-carplay), välj **Download ZIP** och
    packa upp filen.
 3. Sätt i USB-minnet.
 
@@ -251,5 +251,5 @@ eko. Parkeringssensorernas ruta visas inte medan AutoKit är öppet, så lämna 
 backar. Det aktuella läget för allt detta står i [README](../README.md).
 
 Om du får det att fungera, eller kör fast,
-[öppna gärna ett ärende](https://github.com/Theralley/sync2-auto-magic/issues) med modell,
+[öppna gärna ett ärende](https://github.com/Theralley/ford-sync-2-carplay/issues) med modell,
 årsmodell och SYNC-version. Rapporter från andra bilar är det projektet behöver mest.

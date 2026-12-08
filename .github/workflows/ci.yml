@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: sync2-auto-magic
+          path: ford-sync-2-carplay
       # The tests read fixtures from a SyncExtPack clone next to this one; it is never modified.
       - name: Fetch SyncExtPack at the tested commit
         run: |
@@ -42,7 +42,7 @@ jobs:
       - name: Test dependencies
         run: python3 -m pip install --quiet Pillow
       - name: Unit tests
-        working-directory: sync2-auto-magic
+        working-directory: ford-sync-2-carplay
         run: python3 -m unittest discover -s tests
 
   # Windows (#6) works with a real stick, but its test run still fails in places. This run shows
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: sync2-auto-magic
+          path: ford-sync-2-carplay
       - name: Fetch SyncExtPack at the tested commit
         run: |
           git init -q syncextpack
@@ -75,5 +75,5 @@ jobs:
       - name: Test dependencies
         run: python -m pip install --quiet Pillow
       - name: Unit tests
-        working-directory: sync2-auto-magic
+        working-directory: ford-sync-2-carplay
         run: python -m unittest discover -s tests
