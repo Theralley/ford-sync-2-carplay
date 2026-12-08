@@ -86,6 +86,20 @@ That brought SYNC back every time. Last resort: engine off, lock the car, wait 1
   AutoKit's software video decoding takes the biggest share.
 - **Status:** open. Everything known, and the plan, is in [PERFORMANCE.md](PERFORMANCE.md).
 
+### Wireless CarPlay stops at "Connecting…", or the iPhone's Bluetooth keeps dropping
+- **Seen:** 2026-12-07, the first time with a wireless Carlinkit CCPA adapter.
+- **Fix:** connect the iPhone to the adapter with a cable once. Then, on the iPhone, forget the
+  adapter under *Settings → Wi-Fi* and under *Settings → Bluetooth*, and connect wirelessly
+  again. Details: [WIRELESS.md](WIRELESS.md).
+
+### Wireless CarPlay: the music cuts out for a second and the picture freezes
+- **Seen:** 2026-12-07 and 2026-12-08, wireless, Maps guiding a route with Spotify playing. The
+  sound stops for about 1.3 s and comes back quieter, and the picture stands still at the same
+  time. CarPlay itself stays on the screen.
+- **Not the cause:** Maps' spoken directions. The cuts also come with Maps set to *No Voice*.
+- **Workaround:** a cable from the iPhone to the adapter. The same kind of drive had no cuts.
+- **Status:** open. Power and the Wi-Fi link are left to test: [WIRELESS.md](WIRELESS.md).
+
 ### The microphone over CarPlay: works, but calls sound bad to the other side
 - **Seen first:** 2026-11-14, a call with CarPlay running: the microphone did not work. Siri inside
   CarPlay did not hear anything either.

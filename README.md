@@ -66,6 +66,10 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 
 ## Latest news
 
+- **8 December 2026:** **wireless CarPlay** works with a Carlinkit CCPA adapter, after pairing
+  once over a cable. The music cuts out for about a second now and then, in wireless mode only:
+  over a cable to the same adapter it does not. Maps' spoken directions are not the cause:
+  [docs/WIRELESS.md](docs/WIRELESS.md).
 - **4 December 2026:** **Linux** is supported: on Debian 13 a pack was built in Docker, written
   to a real stick and read back, with the same content as the Mac's
   ([#5](https://github.com/Theralley/sync2-auto-magic/issues/5)). The Linux tests are now required
@@ -90,7 +94,7 @@ put CarPlay in your Ford, or you just enjoy watching a 2013 head unit learn new 
 ## Tested and working
 
 Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**, on
-**30 October to 3 December 2026**. Details in [docs/P1-TESTLOG.md](docs/P1-TESTLOG.md) and the
+**30 October to 8 December 2026**. Details in [docs/P1-TESTLOG.md](docs/P1-TESTLOG.md) and the
 [latest development update](docs/PROGRESS-2026-11-16.md).
 
 | What | Result in the car |
@@ -105,6 +109,7 @@ Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**,
 | AutoKit in English | **Works** (`autokit-config --lang english`; new installs now start in English) |
 | AutoKit's sound patch installed | **Yes**: all three audio modules patched |
 | Apple CarPlay over a cable (iPhone, CarlinKit wired adapter) | **Works, but very slow**: home screen, taps, Maps with route guidance, Spotify. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
+| Wireless Apple CarPlay (iPhone, Carlinkit CCPA adapter) | **Works, with dropouts** (7–8 December): the music cuts out for about a second now and then and the picture freezes with it. Over a cable to the same adapter there are no cuts. [docs/WIRELESS.md](docs/WIRELESS.md) |
 | CarPlay sound through the car's speakers | **Works**: Spotify over CarPlay, with the iPhone's Bluetooth off, so the sound came through the cable and AutoKit (14 November) |
 | Leave AutoKit with its Exit button, with the runner guard (`runner-guard`) | **Works**: SYNC is back about 3 s after Exit (four tries) |
 | Siri and a phone call over CarPlay, through the car's microphone (`autokit-mic-gate`) | **Works** (19 November); the other side hears an echo and choppy sound |
@@ -125,6 +130,9 @@ Tested in a real car: a **2016 Ford Mondeo Mk5, 8" SYNC 2, software 3.10 (EU)**,
   picture is choppy. Measured 2026-11-14: with CarPlay running, the processor is at 100%, and
   most of that is AutoKit's software video decoding. Open issue, with what is known and the plan:
   [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- **Wireless CarPlay drops the sound for about a second** now and then, with the picture frozen
+  (2026-12-07). Over a cable to the same adapter it does not happen. Open:
+  [docs/WIRELESS.md](docs/WIRELESS.md).
 - **Calls over CarPlay have poor sound for the other side** (2026-11-19: echo, choppy, late). The
   microphone itself works after `autokit-mic-gate` ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)).
 - **Switching to the radio while CarPlay plays** stopped CarPlay's music, and pulling the cable
@@ -173,7 +181,8 @@ run the same system, but nothing is guaranteed.
 | AutoKit installed and opening on SYNC 2 | **Works in the car** |
 | AutoKit in English | **Works in the car**; new installs start in English (the stock app is Chinese; `autokit-config --lang` changes it) |
 | Apple CarPlay over a cable | **Works in the car, very slow** (2026-11-04): [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
-| A smaller CarPlay picture to lower the load (`autokit-config --screen 640,384,10`) | **Works in the car** (2026-11-15): the processor is no longer full all the time and CarPlay feels much faster; the picture sits in the middle with a black frame. The car is left on this setting |
+| A smaller CarPlay picture to lower the load (`autokit-config --screen 640,384,10`) | **Works in the car** (2026-11-15): the processor is no longer full all the time and CarPlay feels much faster; the picture sits in the middle with a black frame. The test car went back to 800×480 at 10 a second for a comparison on 2026-11-18 and is still on it, together with "CarPlay first" (`flash-tune`); the December drives used that setting |
+| Wireless CarPlay (Carlinkit CCPA adapter) | **Works in the car, with dropouts** (2026-12-07): pair once over a cable; the music cuts out for about a second now and then, wireless only ([docs/WIRELESS.md](docs/WIRELESS.md)) |
 | Faster video decoder files for AutoKit, our own FFmpeg build (`s2am job decoder`, with its undo stick) | About 20% fewer emulated instructions with matching test pictures; **no measured car speed gain yet**. Both inspections found stock DLLs; the corrected installation awaits its first car test. The binaries are not in this repository ([next tests](docs/PERFORMANCE.md#next-useful-tests-november-16)) |
 | The car's microphone for Siri and calls (`s2am job autokit-mic-gate`, undo with `autokit-patched`) | **Worked in the car** (2026-11-19). Call quality for the other side is not good yet: echo, choppy, late. After SYNC restarted on its own on 2026-12-01 the microphone stopped working; the gate was installed again on 2026-12-02 and checked byte for byte, and with `runner-guard --mic find` on 2026-12-03 Siri and calls **work again** (car-microphone quality) ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)) |
 | CarPlay before Ford's own screen program (`s2am job flash-tune --prio 253 --fast-prio 253`, undo with `--undo`) | **Works in the car** (2026-11-20): CarPlay is much smoother after a SYNC restart. One car, one day; the parking pop-up and a camera at this setting are unchecked ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)) |
@@ -206,7 +215,9 @@ run the same system, but nothing is guaranteed.
 - [ ] **A Carlinkit wired adapter** (the "AutoKit" type for Android head units), for example
       [this one on Amazon.se](https://www.amazon.se/dp/B0919JS1K3) (about 410 SEK).
       Do **not** buy "wired-to-wireless" adapters (2Air, U2W, Mini Ultra, 3.0/4.0/5.0). They
-      only work in cars that already have CarPlay.
+      only work in cars that already have CarPlay. For **wireless CarPlay**, the Carlinkit
+      **CCPA** (also an "AutoKit" type) works too, with short dropouts so far; it also takes the
+      iPhone on a cable ([docs/WIRELESS.md](docs/WIRELESS.md)).
 - [ ] **A USB stick**, 32 GB or smaller, formatted **FAT32**
 - [ ] **A Mac, a Linux computer or a Windows PC** with Docker and Python 3. Linux is supported:
       a pack built and written on Debian 13 had the same content as the Mac's
@@ -309,7 +320,8 @@ recovery stick, what to check at every step, and the CarPlay sound test. The ups
 SyncExtPack's [installation guide](https://github.com/chr0m1ng/syncextpack/blob/main/SYNCEXTPACK_INSTALLATION.md).
 
 **4. Use it.** Plug the Carlinkit adapter into the car's USB port and connect your iPhone to the
-adapter with its cable. Then press **i → Apps → AutoKit**.
+adapter with its cable. Then press **i → Apps → AutoKit**. A wireless CCPA adapter pairs once
+over the cable first ([docs/WIRELESS.md](docs/WIRELESS.md)).
 
 ## On Windows or Linux
 
