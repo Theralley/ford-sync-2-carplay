@@ -45,12 +45,13 @@ jobs:
         working-directory: ford-sync-2-carplay
         run: python3 -m unittest discover -s tests
 
-  # Windows (#6) works with a real stick, but its test run still fails in places. This run shows
-  # what breaks there; it may fail without failing the workflow until it is made required.
-  other-systems:
-    name: unit (${{ matrix.os }}, new)
+  # Windows (#6, #1) works with a real stick and the guided installer, and its test run is
+  # required since 2026-12-08. Test classes whose C stand-ins need Unix calls (mmap, threads,
+  # mkdir with a mode) are skipped there: they test code that runs in the car, not on the PC.
+  # A separate job because Windows needs `python`, not `python3`, and bash as the shell.
+  windows:
+    name: unit (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false

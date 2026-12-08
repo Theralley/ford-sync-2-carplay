@@ -1,4 +1,5 @@
 """Execute the real fixed clock reader against memory and Windows API fakes."""
+import os
 import shutil
 import subprocess
 import tempfile
@@ -179,6 +180,7 @@ int main(int argc,char **argv) {
 
 
 @unittest.skipUnless(shutil.which("cc"), "needs a C compiler")
+@unittest.skipIf(os.name == "nt", "its stand-ins use Unix C calls: needs a Unix host (#6)")
 class NativeClockProbe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

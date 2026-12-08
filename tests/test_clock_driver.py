@@ -1,4 +1,5 @@
 """Run the real CE driver/controller C against bounded Windows API fakes."""
+import os
 import shutil
 import subprocess
 import tempfile
@@ -422,6 +423,7 @@ int main(int argc,char **argv) {
 
 
 @unittest.skipUnless(shutil.which("cc"), "needs a host C compiler")
+@unittest.skipIf(os.name == "nt", "its stand-ins use Unix C calls: needs a Unix host (#6)")
 class NativeClockDriver(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -494,6 +496,7 @@ class NativeClockDriver(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("cc"), "needs a host C compiler")
+@unittest.skipIf(os.name == "nt", "its stand-ins use Unix C calls: needs a Unix host (#6)")
 class NativeClockController(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

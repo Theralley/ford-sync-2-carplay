@@ -243,6 +243,7 @@ int main(int argc, char **argv) {
 
 
 @unittest.skipUnless(shutil.which("cc"), "needs a C compiler")
+@unittest.skipIf(os.name == "nt", "its stand-ins use Unix C calls: needs a Unix host (#6)")
 class Native(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
